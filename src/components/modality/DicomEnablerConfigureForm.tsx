@@ -110,30 +110,32 @@ export default function DicomEnablerConfigureForm({
   );
 
   return (
-    <div className="space-y-6">
-      <FormSection title={t("radiology_dicom_enabler")}>
-        <Ipv4Field
-          label={t("radiology_modality_ip")}
-          placeholder={t("radiology_dicom_enabler_ip_placeholder")}
-          tooltip={t("radiology_dicom_enabler_ip_tooltip")}
-          value={meta.ip ?? ""}
-          onChange={(value) => emitChange({ ...meta, ip: value })}
-        />
-      </FormSection>
-      {renderScpSection(
-        "store_scp",
-        t("radiology_modality_store_scp"),
-        t("radiology_modality_store_scp_ae_title_placeholder"),
-        t("radiology_modality_store_scp_ae_title_tooltip"),
-        t("radiology_modality_store_scp_port_placeholder"),
-      )}
-      {renderScpSection(
-        "modality_scp",
-        t("radiology_modality_modality_scp"),
-        t("radiology_modality_modality_scp_ae_title_placeholder"),
-        t("radiology_modality_modality_scp_ae_title_tooltip"),
-        t("radiology_modality_modality_scp_port_placeholder"),
-      )}
+    <div className="radiology-container">
+      <div className="space-y-6">
+        <FormSection title={t("radiology_dicom_enabler")}>
+          <Ipv4Field
+            label={t("radiology_modality_ip")}
+            placeholder={t("radiology_dicom_enabler_ip_placeholder")}
+            tooltip={t("radiology_dicom_enabler_ip_tooltip")}
+            value={meta.ip ?? ""}
+            onChange={(value) => emitChange({ ...meta, ip: value })}
+          />
+        </FormSection>
+        {renderScpSection(
+          "store_scp",
+          t("radiology_modality_store_scp"),
+          t("radiology_modality_store_scp_ae_title_placeholder"),
+          t("radiology_modality_store_scp_ae_title_tooltip"),
+          t("radiology_modality_store_scp_port_placeholder"),
+        )}
+        {renderScpSection(
+          "modality_scp",
+          t("radiology_modality_modality_scp"),
+          t("radiology_modality_modality_scp_ae_title_placeholder"),
+          t("radiology_modality_modality_scp_ae_title_tooltip"),
+          t("radiology_modality_modality_scp_port_placeholder"),
+        )}
+      </div>
     </div>
   );
 }

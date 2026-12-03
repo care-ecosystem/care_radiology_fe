@@ -311,14 +311,15 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
         open={!!selectedStudy}
         onOpenChange={(open) => !open && setSelectedStudy(null)}
       >
-        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-lg">
+        <DialogContent
+          className="max-w-[calc(100%-2rem)] sm:max-w-lg"
+          aria-describedby={undefined}
+        >
+          <DialogHeader>
+            <DialogTitle>{selectedStudy?.study_description || "—"}</DialogTitle>
+          </DialogHeader>
           {selectedStudy && (
             <>
-              <DialogHeader>
-                <DialogTitle>
-                  {selectedStudy.study_description || "—"}
-                </DialogTitle>
-              </DialogHeader>
 
               <div className="grid grid-cols-2 gap-x-8 gap-y-6 mb-4">
                 <div className="flex flex-col items-start gap-1">

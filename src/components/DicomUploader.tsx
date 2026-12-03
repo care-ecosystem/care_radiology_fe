@@ -13,6 +13,7 @@ import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { DialogTitle } from "@/components/ui/dialog";
 import { apis } from "@/apis";
 import { APIError } from "@/apis/request";
 import { toast } from "@/lib/utils";
@@ -292,9 +293,11 @@ export default function DicomUploader({
     <div className="flex min-h-0 flex-1 flex-col">
       <Card className="flex min-h-0 flex-1 flex-col shadow-sm border border-gray-200 bg-white">
         <CardHeader className="flex shrink-0 flex-col items-stretch gap-3 space-y-0 p-4 pb-3 sm:flex-row sm:items-center sm:justify-between sm:p-6 sm:pb-4">
-          <CardTitle className="text-xl font-semibold text-gray-800">
-            {t("dicom_uploader")}
-          </CardTitle>
+          <DialogTitle asChild>
+            <CardTitle className="text-xl font-semibold text-gray-800">
+              {t("dicom_uploader")}
+            </CardTitle>
+          </DialogTitle>
           <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
             <Button
               onClick={() => folderInputRef.current?.click()}

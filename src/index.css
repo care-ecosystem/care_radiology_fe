@@ -18,7 +18,12 @@
   ::after,
   ::before,
   ::backdrop,
-  ::file-selector-button {
+  ::file-selector-button,
+  .radiology-container *,
+  .radiology-container ::after,
+  .radiology-container ::before,
+  .radiology-container ::backdrop,
+  .radiology-container ::file-selector-button {
     border-color: var(--color-gray-200, currentcolor);
   }
 }

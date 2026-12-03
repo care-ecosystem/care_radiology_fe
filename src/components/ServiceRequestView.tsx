@@ -233,6 +233,7 @@ export const ServiceRequestView: FC<SRProps> = ({
           <DialogContent
             className="max-w-[calc(100%-2rem)] sm:max-w-4xl max-h-[90vh] flex flex-col overflow-hidden gap-0 p-0"
             hideCloseButton
+            aria-describedby={undefined}
           >
             <DicomUploader
               patientId={patientId}

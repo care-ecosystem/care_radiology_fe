@@ -32,37 +32,39 @@ export default function DicomDeviceShowPageCard({
   );
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle>{t("radiology_dicom_device_configuration")}</CardTitle>
-        <CardDescription>
-          {t("radiology_dicom_device_configuration_description")}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Field label={t("radiology_modality_sync_status")}>
-            <SyncStatus status={meta.assignment_status} />
-          </Field>
-          <Field label={t("radiology_modality_last_synced")}>
-            {meta.last_synced_at ? formatDateTime(meta.last_synced_at) : "--"}
-          </Field>
-          <Field label={t("radiology_modality_dicom_enabler")}>
-            {enabler ? dicomEnablerLabel(enabler) : meta.dicom_enabler || "--"}
-          </Field>
-          <Field label={t("radiology_modality_ae_title")}>
-            {meta.machine?.ae_title || "--"}
-          </Field>
-          <Field label={t("radiology_modality_code")}>
-            {modality
-              ? `${modality.code} - ${modality.display}`
-              : meta.machine?.modality || "--"}
-          </Field>
-          <Field label={t("radiology_modality_ip")}>
-            {meta.machine?.ip || "--"}
-          </Field>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="radiology-container">
+      <Card className="w-full">
+        <CardHeader>
+          <CardTitle>{t("radiology_dicom_device_configuration")}</CardTitle>
+          <CardDescription>
+            {t("radiology_dicom_device_configuration_description")}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Field label={t("radiology_modality_sync_status")}>
+              <SyncStatus status={meta.assignment_status} />
+            </Field>
+            <Field label={t("radiology_modality_last_synced")}>
+              {meta.last_synced_at ? formatDateTime(meta.last_synced_at) : "--"}
+            </Field>
+            <Field label={t("radiology_modality_dicom_enabler")}>
+              {enabler ? dicomEnablerLabel(enabler) : meta.dicom_enabler || "--"}
+            </Field>
+            <Field label={t("radiology_modality_ae_title")}>
+              {meta.machine?.ae_title || "--"}
+            </Field>
+            <Field label={t("radiology_modality_code")}>
+              {modality
+                ? `${modality.code} - ${modality.display}`
+                : meta.machine?.modality || "--"}
+            </Field>
+            <Field label={t("radiology_modality_ip")}>
+              {meta.machine?.ip || "--"}
+            </Field>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

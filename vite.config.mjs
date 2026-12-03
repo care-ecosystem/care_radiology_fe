@@ -39,9 +39,7 @@ export default defineConfig({
     target: "esnext",
     minify: "esbuild",
     cssCodeSplit: false,
-    modulePreload: {
-      polyfill: false,
-    },
+    modulePreload: false,
     rollupOptions: {
       external: [],
       input: {

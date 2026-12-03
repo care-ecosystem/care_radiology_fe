@@ -17,16 +17,18 @@ const FacilityHomeActions: FC<FacilityHomeActionsProps> = ({ facility }) => {
   if (!facility?.id) return null;
 
   return (
-    <button
-      type="button"
-      onClick={() =>
-        navigate(`/facility/${facility.id}/settings/general/report_templates`)
-      }
-      className="flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden hover:bg-gray-100 hover:text-gray-900 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
-    >
-      <ClipboardList className="size-4 text-gray-500" />
-      {t("radiology_manage_report_templates")}
-    </button>
+    <div className="radiology-container">
+      <button
+        type="button"
+        onClick={() =>
+          navigate(`/facility/${facility.id}/settings/general/report_templates`)
+        }
+        className="flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden hover:bg-gray-100 hover:text-gray-900 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
+      >
+        <ClipboardList className="size-4 text-gray-500" />
+        {t("radiology_manage_report_templates")}
+      </button>
+    </div>
   );
 };
 
