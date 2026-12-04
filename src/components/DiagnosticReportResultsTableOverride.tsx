@@ -83,8 +83,13 @@ function fieldRowsFromObservation(
   ];
 }
 
+// Mirrors care_fe's DiagnosticReportResultsTableProps. Everything but
+// `observations` is passed through to the stock table untouched.
 interface DiagnosticReportResultsTableProps {
   observations: DiagnosticReportObservation[];
+  patientId?: string;
+  encounterId?: string;
+  showObservationHistory?: boolean;
 }
 
 // `__base` is injected by care_fe's override registry — the stock table
@@ -96,6 +101,7 @@ interface DiagnosticReportResultsTableOverrideProps extends DiagnosticReportResu
 export function DiagnosticReportResultsTableOverride({
   observations,
   __base: Base,
+  ...baseProps
 }: DiagnosticReportResultsTableOverrideProps) {
   const { t } = useTranslation(PLUGIN_SLUG);
   const queryClient = useQueryClient();
@@ -410,7 +416,7 @@ export function DiagnosticReportResultsTableOverride({
       )}
 
       {restObservations.length > 0 && Base && (
-        <Base observations={restObservations} />
+        <Base {...baseProps} observations={restObservations} />
       )}
 
       <Dialog
