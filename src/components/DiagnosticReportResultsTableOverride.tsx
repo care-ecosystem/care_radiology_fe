@@ -300,105 +300,113 @@ export function DiagnosticReportResultsTableOverride({
 
   const patientId =
     serviceRequestDetail?.encounter?.patient?.id ?? urlPatientId;
+  const hasPluginContent =
+    !!serviceRequestTitle || hasStudies || radiologyObservations.length > 0;
 
   return (
     <div className="space-y-4">
-      {serviceRequestTitle && (
-        <div>
-          <div className="text-sm text-gray-500">
-            {t("radiology_service_request")}
-          </div>
-          <div className="text-sm font-medium text-gray-900">
-            {serviceRequestTitle}
-          </div>
-        </div>
-      )}
+      {hasPluginContent && (
+        <div className="radiology-container">
+          <div className="space-y-4">
+            {serviceRequestTitle && (
+              <div>
+                <div className="text-sm text-gray-500">
+                  {t("radiology_service_request")}
+                </div>
+                <div className="text-sm font-medium text-gray-900">
+                  {serviceRequestTitle}
+                </div>
+              </div>
+            )}
 
-      {hasStudies &&
-        (isPrintPage ? (
-          <RadiologyStudyTable
-            studies={studies}
-            patientId={patientId}
-            hideViewReport
-            hideActions
-          />
-        ) : (
-          <Accordion
-            type="single"
-            collapsible
-            className="rounded-lg border border-gray-200 bg-white"
-          >
-            <AccordionItem value="studies" className="border-b-0">
-              <AccordionTrigger className="px-3 py-2 text-sm font-medium text-gray-700 hover:no-underline">
-                {t("radiology_view_studies")}
-              </AccordionTrigger>
-              <AccordionContent className="px-3 pt-1">
+            {hasStudies &&
+              (isPrintPage ? (
                 <RadiologyStudyTable
                   studies={studies}
                   patientId={patientId}
                   hideViewReport
+                  hideActions
                 />
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-        ))}
+              ) : (
+                <Accordion
+                  type="single"
+                  collapsible
+                  className="rounded-lg border border-gray-200 bg-white"
+                >
+                  <AccordionItem value="studies" className="border-b-0">
+                    <AccordionTrigger className="px-3 py-2 text-sm font-medium text-gray-700 hover:no-underline">
+                      {t("radiology_view_studies")}
+                    </AccordionTrigger>
+                    <AccordionContent className="px-3 pt-1">
+                      <RadiologyStudyTable
+                        studies={studies}
+                        patientId={patientId}
+                        hideViewReport
+                      />
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              ))}
 
-      {radiologyObservations.length > 0 && (
-        <>
-          {radiologyObservations.map((observation) => {
-            const hasComponents =
-              observation.component && observation.component.length > 0;
+            {radiologyObservations.length > 0 && (
+              <>
+                {radiologyObservations.map((observation) => {
+                  const hasComponents =
+                    observation.component && observation.component.length > 0;
 
-            return (
-              <div
-                key={observation.id}
-                className="space-y-4 mb-8 rounded-lg border border-gray-200 bg-white p-4"
-              >
-                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                  <span className="w-full min-w-0 truncate text-sm font-medium text-gray-700 sm:w-auto">
-                    {observation.observation_definition?.title ||
-                      observation.observation_definition?.code?.display}
-                  </span>
-                  {isServiceRequestPage &&
-                    facilityId &&
-                    observation.observation_definition?.id && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="w-full shrink-0 sm:w-auto"
-                        disabled={loadingServiceRequest}
-                        onClick={() => openSaveTemplate(observation)}
-                      >
-                        <Plus className="size-4" />
-                        {t("radiology_save_as_observation_template")}
-                      </Button>
-                    )}
-                </div>
+                  return (
+                    <div
+                      key={observation.id}
+                      className="space-y-4 mb-8 rounded-lg border border-gray-200 bg-white p-4"
+                    >
+                      <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                        <span className="w-full min-w-0 truncate text-sm font-medium text-gray-700 sm:w-auto">
+                          {observation.observation_definition?.title ||
+                            observation.observation_definition?.code?.display}
+                        </span>
+                        {isServiceRequestPage &&
+                          facilityId &&
+                          observation.observation_definition?.id && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="w-full shrink-0 sm:w-auto"
+                              disabled={loadingServiceRequest}
+                              onClick={() => openSaveTemplate(observation)}
+                            >
+                              <Plus className="size-4" />
+                              {t("radiology_save_as_observation_template")}
+                            </Button>
+                          )}
+                      </div>
 
-                {!hasComponents && (
-                  <div>
-                    <p className="text-gray-700 whitespace-pre-wrap">
-                      {getValueText(observation.value)}
-                    </p>
-                  </div>
-                )}
+                      {!hasComponents && (
+                        <div>
+                          <p className="text-gray-700 whitespace-pre-wrap">
+                            {getValueText(observation.value)}
+                          </p>
+                        </div>
+                      )}
 
-                {hasComponents &&
-                  observation.component!.map((component, index) => (
-                    <div key={component.code?.code ?? index}>
-                      <p className="text-sm text-gray-500">
-                        {component.code?.display || "-"}
-                      </p>
-                      <p className="text-gray-700 whitespace-pre-wrap">
-                        {getValueText(component.value)}
-                      </p>
+                      {hasComponents &&
+                        observation.component!.map((component, index) => (
+                          <div key={component.code?.code ?? index}>
+                            <p className="text-sm text-gray-500">
+                              {component.code?.display || "-"}
+                            </p>
+                            <p className="text-gray-700 whitespace-pre-wrap">
+                              {getValueText(component.value)}
+                            </p>
+                          </div>
+                        ))}
                     </div>
-                  ))}
-              </div>
-            );
-          })}
-        </>
+                  );
+                })}
+              </>
+            )}
+          </div>
+        </div>
       )}
 
       {restObservations.length > 0 && Base && (
