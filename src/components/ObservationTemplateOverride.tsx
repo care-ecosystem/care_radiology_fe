@@ -407,439 +407,439 @@ export default function ObservationTemplateOverride({
   };
 
   return (
-    <div className="radiology-container">
-        <Card className="mb-4 shadow-none rounded-lg border-gray-200 bg-gray-50">
-          <CardContent className="p-4">
-            <div className="grid gap-3">
-              <div className="flex items-center gap-2">
-                <Label className="text-base font-semibold text-gray-950">
-                  {t("radiology_observation_templates")}
-                </Label>
+    <>
+      <Card className="mb-4 shadow-none rounded-lg border-gray-200 bg-gray-50">
+        <CardContent className="p-4">
+          <div className="grid gap-3">
+            <div className="flex items-center gap-2">
+              <Label className="text-base font-semibold text-gray-950">
+                {t("radiology_observation_templates")}
+              </Label>
+            </div>
+            <div className="flex flex-col gap-2">
+              {observationDefinitions.map((definition) => {
+                if (
+                  definition.category !==
+                  DIAGNOSTIC_REPORT_RESULTS_OVERRIDE_CATEGORY
+                ) {
+                  return null;
+                }
+                return (
+                  <div
+                    key={definition.id}
+                    className="flex flex-col items-start gap-2 rounded-lg border border-gray-200 px-4 py-2.5 bg-gray-100/50 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                  >
+                    <span className="w-full min-w-0 truncate text-sm font-medium text-gray-700 sm:w-auto">
+                      {definition.title ||
+                        definition.code?.display ||
+                        t("radiology_observation")}
+                    </span>
+                    <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-nowrap sm:shrink-0">
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        disabled={disabled}
+                        className="flex-1 sm:flex-none"
+                        onClick={() => openUseTemplate(definition)}
+                      >
+                        <ClipboardList className="size-4" />
+                        {t("radiology_use_template")}
+                      </Button>
+                      {hasDiagnosticReports && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={disabled}
+                          className="flex-1 sm:flex-none"
+                          onClick={() => openSaveTemplate(definition)}
+                        >
+                          <Plus className="size-4" />
+                          {t("radiology_save_as_observation_template")}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog
+        open={!!useTemplateFor}
+        onOpenChange={(open) => !open && closeUseTemplateDialog()}
+      >
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-4xl h-[80vh] flex flex-col overflow-hidden">
+          <DialogHeader>
+            <DialogTitle className="break-words">
+              {t("radiology_use_template")}
+              {serviceRequestDetail?.title &&
+                ` (${serviceRequestDetail.title})`}
+            </DialogTitle>
+            <DialogDescription className="break-words">
+              {useTemplateFor?.title || useTemplateFor?.code?.display}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div
+            className={`flex-1 min-h-0 flex ${
+              isSideBySide
+                ? "flex-row gap-4 overflow-hidden"
+                : "flex-col gap-3 overflow-y-auto"
+            }`}
+          >
+            <div
+              className={`shrink-0 flex flex-col border-gray-100 ${
+                isSideBySide
+                  ? "w-72 h-full border-r pr-4"
+                  : "w-full border-b pb-3"
+              }`}
+            >
+              <div className="p-1.5 shrink-0">
+                <Input
+                  placeholder={t("radiology_search_templates")}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
               </div>
-              <div className="flex flex-col gap-2">
-                {observationDefinitions.map((definition) => {
-                  if (
-                    definition.category !==
-                    DIAGNOSTIC_REPORT_RESULTS_OVERRIDE_CATEGORY
-                  ) {
-                    return null;
-                  }
-                  return (
-                    <div
-                      key={definition.id}
-                      className="flex flex-col items-start gap-2 rounded-lg border border-gray-200 px-4 py-2.5 bg-gray-100/50 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
-                    >
-                      <span className="w-full min-w-0 truncate text-sm font-medium text-gray-700 sm:w-auto">
-                        {definition.title ||
-                          definition.code?.display ||
-                          t("radiology_observation")}
-                      </span>
-                      <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-nowrap sm:shrink-0">
+              <div
+                role="radiogroup"
+                aria-label={t("radiology_template_owner_filter")}
+                className="mx-1.5 mb-1.5 grid shrink-0 grid-cols-2 gap-1 rounded-md bg-gray-100 p-1"
+              >
+                {[
+                  { mine: false, label: t("radiology_all_templates") },
+                  { mine: true, label: t("radiology_my_templates") },
+                ].map((option) => (
+                  <button
+                    type="button"
+                    role="radio"
+                    key={String(option.mine)}
+                    aria-checked={showOnlyMine === option.mine}
+                    disabled={option.mine && !currentUser?.id}
+                    className={`rounded px-2 py-1 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50 ${
+                      showOnlyMine === option.mine
+                        ? "bg-white text-gray-950 shadow-sm"
+                        : "text-gray-600 hover:text-gray-900"
+                    }`}
+                    onClick={() => setShowOnlyMine(option.mine)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <ScrollArea
+                className={isSideBySide ? "flex-1 min-h-0 px-1.5" : "px-1.5"}
+              >
+                {loadingTemplates && (
+                  <div className="flex flex-col gap-2 py-1">
+                    {Array.from({ length: 4 }).map((_, index) => (
+                      <div
+                        key={index}
+                        className="rounded-md border border-gray-200 p-3 space-y-2"
+                      >
+                        <Skeleton className="h-4 w-2/3" />
+                        <Skeleton className="h-3 w-full" />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {!loadingTemplates && templates.length === 0 && (
+                  <p className="text-sm text-gray-500 py-1">
+                    {t("radiology_no_templates_found")}
+                  </p>
+                )}
+                <div className="flex flex-col gap-2 py-1">
+                  {!loadingTemplates &&
+                    templates.map((template) => (
+                      <button
+                        type="button"
+                        key={template.id}
+                        className={`block w-full min-w-0 text-left rounded-md border p-3 transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:border-primary-500 focus-visible:ring-primary-500 ${
+                          selectedTemplate?.id === template.id
+                            ? "bg-primary-100 border-primary-300 text-primary-950"
+                            : "bg-white border-gray-200 hover:bg-gray-50"
+                        }`}
+                        onClick={() => selectTemplate(template)}
+                      >
+                        <p className="font-medium text-sm truncate">
+                          {template.title}
+                        </p>
+                        {template.description && (
+                          <p className="text-sm text-gray-500 mt-0.5 line-clamp-2 break-words">
+                            {template.description}
+                          </p>
+                        )}
+                      </button>
+                    ))}
+                </div>
+              </ScrollArea>
+            </div>
+
+            <div
+              className={`min-w-0 flex flex-col ${
+                isSideBySide ? "flex-1 h-full" : "w-full shrink-0"
+              }`}
+            >
+              {selectedTemplate ? (
+                <>
+                  {isEditingTemplate ? (
+                    <div className="space-y-3 px-1.5 pb-3 shrink-0">
+                      <div className="space-y-2">
+                        <Label>
+                          {t("radiology_name")}{" "}
+                          <span className="text-red-500">*</span>
+                        </Label>
+                        <Input
+                          placeholder={t("radiology_enter_name")}
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>{t("radiology_description")}</Label>
+                        <Input
+                          placeholder={t("radiology_description")}
+                          value={editDescription}
+                          onChange={(e) =>
+                            setEditDescription(e.target.value)
+                          }
+                        />
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => selectTemplate(selectedTemplate)}
+                        >
+                          {t("radiology_cancel")}
+                        </Button>
                         <Button
                           type="button"
                           variant="primary"
                           size="sm"
-                          disabled={disabled}
-                          className="flex-1 sm:flex-none"
-                          onClick={() => openUseTemplate(definition)}
+                          onClick={saveTemplateEdit}
+                          loading={updateTemplateMutation.isPending}
+                          disabled={!editTitle.trim()}
                         >
-                          <ClipboardList className="size-4" />
-                          {t("radiology_use_template")}
+                          {t("radiology_update")}
                         </Button>
-                        {hasDiagnosticReports && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={disabled}
-                            className="flex-1 sm:flex-none"
-                            onClick={() => openSaveTemplate(definition)}
-                          >
-                            <Plus className="size-4" />
-                            {t("radiology_save_as_observation_template")}
-                          </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-start justify-between gap-3 px-1.5 pb-3 shrink-0">
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <p className="text-sm font-medium text-gray-900 break-words">
+                          {selectedTemplate.title}
+                        </p>
+                        {selectedTemplate.description && (
+                          <p className="text-sm text-gray-500 break-words">
+                            {selectedTemplate.description}
+                          </p>
                         )}
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Dialog
-          open={!!useTemplateFor}
-          onOpenChange={(open) => !open && closeUseTemplateDialog()}
-        >
-          <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-4xl h-[80vh] flex flex-col overflow-hidden">
-            <DialogHeader>
-              <DialogTitle className="break-words">
-                {t("radiology_use_template")}
-                {serviceRequestDetail?.title &&
-                  ` (${serviceRequestDetail.title})`}
-              </DialogTitle>
-              <DialogDescription className="break-words">
-                {useTemplateFor?.title || useTemplateFor?.code?.display}
-              </DialogDescription>
-            </DialogHeader>
-
-            <div
-              className={`flex-1 min-h-0 flex ${
-                isSideBySide
-                  ? "flex-row gap-4 overflow-hidden"
-                  : "flex-col gap-3 overflow-y-auto"
-              }`}
-            >
-              <div
-                className={`shrink-0 flex flex-col border-gray-100 ${
-                  isSideBySide
-                    ? "w-72 h-full border-r pr-4"
-                    : "w-full border-b pb-3"
-                }`}
-              >
-                <div className="p-1.5 shrink-0">
-                  <Input
-                    placeholder={t("radiology_search_templates")}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
-                </div>
-                <div
-                  role="radiogroup"
-                  aria-label={t("radiology_template_owner_filter")}
-                  className="mx-1.5 mb-1.5 grid shrink-0 grid-cols-2 gap-1 rounded-md bg-gray-100 p-1"
-                >
-                  {[
-                    { mine: false, label: t("radiology_all_templates") },
-                    { mine: true, label: t("radiology_my_templates") },
-                  ].map((option) => (
-                    <button
-                      type="button"
-                      role="radio"
-                      key={String(option.mine)}
-                      aria-checked={showOnlyMine === option.mine}
-                      disabled={option.mine && !currentUser?.id}
-                      className={`rounded px-2 py-1 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50 ${
-                        showOnlyMine === option.mine
-                          ? "bg-white text-gray-950 shadow-sm"
-                          : "text-gray-600 hover:text-gray-900"
-                      }`}
-                      onClick={() => setShowOnlyMine(option.mine)}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-                <ScrollArea
-                  className={isSideBySide ? "flex-1 min-h-0 px-1.5" : "px-1.5"}
-                >
-                  {loadingTemplates && (
-                    <div className="flex flex-col gap-2 py-1">
-                      {Array.from({ length: 4 }).map((_, index) => (
-                        <div
-                          key={index}
-                          className="rounded-md border border-gray-200 p-3 space-y-2"
-                        >
-                          <Skeleton className="h-4 w-2/3" />
-                          <Skeleton className="h-3 w-full" />
-                        </div>
-                      ))}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="shrink-0"
+                        onClick={() => setIsEditingTemplate(true)}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
                     </div>
                   )}
-                  {!loadingTemplates && templates.length === 0 && (
-                    <p className="text-sm text-gray-500 py-1">
-                      {t("radiology_no_templates_found")}
-                    </p>
-                  )}
-                  <div className="flex flex-col gap-2 py-1">
-                    {!loadingTemplates &&
-                      templates.map((template) => (
-                        <button
-                          type="button"
-                          key={template.id}
-                          className={`block w-full min-w-0 text-left rounded-md border p-3 transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:border-primary-500 focus-visible:ring-primary-500 ${
-                            selectedTemplate?.id === template.id
-                              ? "bg-primary-100 border-primary-300 text-primary-950"
-                              : "bg-white border-gray-200 hover:bg-gray-50"
-                          }`}
-                          onClick={() => selectTemplate(template)}
-                        >
-                          <p className="font-medium text-sm truncate">
-                            {template.title}
-                          </p>
-                          {template.description && (
-                            <p className="text-sm text-gray-500 mt-0.5 line-clamp-2 break-words">
-                              {template.description}
+
+                  <ScrollArea
+                    className={
+                      isSideBySide ? "flex-1 min-h-0 px-1.5" : "px-1.5"
+                    }
+                  >
+                    <div className="space-y-2 py-1">
+                      {selectedTemplate.fields.map((field) => {
+                        const { value, unit } = decodeFieldValue(field.value);
+                        return (
+                          <div
+                            key={field.code}
+                            className="rounded-md bg-gray-50 p-3 space-y-1"
+                          >
+                            <p className="text-sm font-medium text-gray-900">
+                              {useTemplateFor &&
+                                displayForCode(useTemplateFor, field.code)}
                             </p>
-                          )}
-                        </button>
-                      ))}
-                  </div>
-                </ScrollArea>
-              </div>
-
-              <div
-                className={`min-w-0 flex flex-col ${
-                  isSideBySide ? "flex-1 h-full" : "w-full shrink-0"
-                }`}
-              >
-                {selectedTemplate ? (
-                  <>
-                    {isEditingTemplate ? (
-                      <div className="space-y-3 px-1.5 pb-3 shrink-0">
-                        <div className="space-y-2">
-                          <Label>
-                            {t("radiology_name")}{" "}
-                            <span className="text-red-500">*</span>
-                          </Label>
-                          <Input
-                            placeholder={t("radiology_enter_name")}
-                            value={editTitle}
-                            onChange={(e) => setEditTitle(e.target.value)}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label>{t("radiology_description")}</Label>
-                          <Input
-                            placeholder={t("radiology_description")}
-                            value={editDescription}
-                            onChange={(e) =>
-                              setEditDescription(e.target.value)
-                            }
-                          />
-                        </div>
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => selectTemplate(selectedTemplate)}
-                          >
-                            {t("radiology_cancel")}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="primary"
-                            size="sm"
-                            onClick={saveTemplateEdit}
-                            loading={updateTemplateMutation.isPending}
-                            disabled={!editTitle.trim()}
-                          >
-                            {t("radiology_update")}
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-start justify-between gap-3 px-1.5 pb-3 shrink-0">
-                        <div className="flex-1 min-w-0 space-y-1">
-                          <p className="text-sm font-medium text-gray-900 break-words">
-                            {selectedTemplate.title}
-                          </p>
-                          {selectedTemplate.description && (
-                            <p className="text-sm text-gray-500 break-words">
-                              {selectedTemplate.description}
-                            </p>
-                          )}
-                        </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="shrink-0"
-                          onClick={() => setIsEditingTemplate(true)}
-                        >
-                          <Pencil className="size-4" />
-                        </Button>
-                      </div>
-                    )}
-
-                    <ScrollArea
-                      className={
-                        isSideBySide ? "flex-1 min-h-0 px-1.5" : "px-1.5"
-                      }
-                    >
-                      <div className="space-y-2 py-1">
-                        {selectedTemplate.fields.map((field) => {
-                          const { value, unit } = decodeFieldValue(field.value);
-                          return (
-                            <div
-                              key={field.code}
-                              className="rounded-md bg-gray-50 p-3 space-y-1"
-                            >
-                              <p className="text-sm font-medium text-gray-900">
-                                {useTemplateFor &&
-                                  displayForCode(useTemplateFor, field.code)}
+                            {field.description && (
+                              <p className="text-sm text-gray-500 break-words">
+                                {field.description}
                               </p>
-                              {field.description && (
-                                <p className="text-sm text-gray-500 break-words">
-                                  {field.description}
-                                </p>
-                              )}
-                              <p className="text-sm text-gray-700 break-words">
-                                {value
-                                  ? unit
-                                    ? `${value} ${unit}`
-                                    : value
-                                  : "-"}
-                              </p>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </ScrollArea>
-                  </>
-                ) : (
-                  !loadingTemplates && (
-                    <p className="text-sm text-gray-500 py-1 px-1.5 m-auto">
-                      {t("radiology_no_templates_found")}
-                    </p>
-                  )
-                )}
-              </div>
-            </div>
-
-            <DialogFooter className="shrink-0 gap-2 border-t border-gray-100 pt-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => closeUseTemplateDialog()}
-              >
-                {t("radiology_cancel")}
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                disabled={!selectedTemplate || isEditingTemplate}
-                onClick={() =>
-                  useTemplateFor &&
-                  selectedTemplate &&
-                  applyTemplate(useTemplateFor, selectedTemplate)
-                }
-              >
-                {t("radiology_use_template")}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        <Dialog
-          open={!!saveTemplateFor}
-          onOpenChange={(open) => !open && setSaveTemplateFor(null)}
-        >
-          <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-4xl max-h-[80vh] flex flex-col overflow-hidden">
-            <DialogHeader>
-              <DialogTitle className="break-words">
-                {t("radiology_save_as_observation_template")}
-                {serviceRequestDetail?.title &&
-                  ` (${serviceRequestDetail.title})`}
-              </DialogTitle>
-              <DialogDescription>
-                {saveTemplateFor?.title || saveTemplateFor?.code?.display}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-4 py-1 px-1.5">
-              <div className="space-y-2">
-                <Label htmlFor="save-template-name">
-                  {t("radiology_name")} <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="save-template-name"
-                  placeholder={t("radiology_enter_name")}
-                  value={saveTitle}
-                  onChange={(e) => setSaveTitle(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="save-template-description">
-                  {t("radiology_description")}
-                </Label>
-                <Input
-                  id="save-template-description"
-                  placeholder={t("radiology_description")}
-                  value={saveDescription}
-                  onChange={(e) => setSaveDescription(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={() => setShowTemplateFields(!showTemplateFields)}
-                  className="flex items-center gap-2 w-full text-left text-sm font-medium text-gray-900 hover:text-gray-700 transition-colors"
-                >
-                  {showTemplateFields ? (
-                    <ChevronDown className="size-4" />
-                  ) : (
-                    <ChevronRight className="size-4" />
-                  )}
-                  {t("radiology_template_fields")} ({saveFields.length})
-                </button>
-
-                {showTemplateFields && (
-                  <div className="space-y-3 pt-2">
-                    {saveFields.map((field, index) => {
-                      const { value, unit } = decodeFieldValue(field.value);
-                      return (
-                        <div
-                          key={field.code}
-                          className="rounded-md bg-gray-50 p-3 space-y-2"
-                        >
-                          <Label
-                            htmlFor={`save-field-${field.code}`}
-                            className="text-sm font-medium text-gray-900"
-                          >
-                            {field.description || field.code}
-                          </Label>
-                          <div className="flex items-center gap-2">
-                            <Input
-                              id={`save-field-${field.code}`}
-                              placeholder={t("radiology_enter_value")}
-                              value={value}
-                              onChange={(e) => {
-                                const newFields = [...saveFields];
-                                newFields[index] = {
-                                  ...field,
-                                  value: encodeFieldValue(e.target.value, unit),
-                                };
-                                setSaveFields(newFields);
-                              }}
-                            />
-                            {/* Fixed: the report form accepts only this one unit. */}
-                            {unit && (
-                              <span className="shrink-0 text-sm text-gray-600">
-                                {unit}
-                              </span>
                             )}
+                            <p className="text-sm text-gray-700 break-words">
+                              {value
+                                ? unit
+                                  ? `${value} ${unit}`
+                                  : value
+                                : "-"}
+                            </p>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                        );
+                      })}
+                    </div>
+                  </ScrollArea>
+                </>
+              ) : (
+                !loadingTemplates && (
+                  <p className="text-sm text-gray-500 py-1 px-1.5 m-auto">
+                    {t("radiology_no_templates_found")}
+                  </p>
+                )
+              )}
             </div>
-            <DialogFooter className="pt-4">
-              <Button
+          </div>
+
+          <DialogFooter className="shrink-0 gap-2 border-t border-gray-100 pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => closeUseTemplateDialog()}
+            >
+              {t("radiology_cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              disabled={!selectedTemplate || isEditingTemplate}
+              onClick={() =>
+                useTemplateFor &&
+                selectedTemplate &&
+                applyTemplate(useTemplateFor, selectedTemplate)
+              }
+            >
+              {t("radiology_use_template")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={!!saveTemplateFor}
+        onOpenChange={(open) => !open && setSaveTemplateFor(null)}
+      >
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-4xl max-h-[80vh] flex flex-col overflow-hidden">
+          <DialogHeader>
+            <DialogTitle className="break-words">
+              {t("radiology_save_as_observation_template")}
+              {serviceRequestDetail?.title &&
+                ` (${serviceRequestDetail.title})`}
+            </DialogTitle>
+            <DialogDescription>
+              {saveTemplateFor?.title || saveTemplateFor?.code?.display}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 min-h-0 overflow-y-auto space-y-4 py-1 px-1.5">
+            <div className="space-y-2">
+              <Label htmlFor="save-template-name">
+                {t("radiology_name")} <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="save-template-name"
+                placeholder={t("radiology_enter_name")}
+                value={saveTitle}
+                onChange={(e) => setSaveTitle(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="save-template-description">
+                {t("radiology_description")}
+              </Label>
+              <Input
+                id="save-template-description"
+                placeholder={t("radiology_description")}
+                value={saveDescription}
+                onChange={(e) => setSaveDescription(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <button
                 type="button"
-                variant="outline"
-                onClick={() => setSaveTemplateFor(null)}
+                onClick={() => setShowTemplateFields(!showTemplateFields)}
+                className="flex items-center gap-2 w-full text-left text-sm font-medium text-gray-900 hover:text-gray-700 transition-colors"
               >
-                {t("radiology_cancel")}
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                onClick={saveTemplate}
-                loading={createTemplateMutation.isPending}
-                disabled={!saveTitle.trim()}
-              >
-                {t("radiology_save")}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-    </div>
+                {showTemplateFields ? (
+                  <ChevronDown className="size-4" />
+                ) : (
+                  <ChevronRight className="size-4" />
+                )}
+                {t("radiology_template_fields")} ({saveFields.length})
+              </button>
+
+              {showTemplateFields && (
+                <div className="space-y-3 pt-2">
+                  {saveFields.map((field, index) => {
+                    const { value, unit } = decodeFieldValue(field.value);
+                    return (
+                      <div
+                        key={field.code}
+                        className="rounded-md bg-gray-50 p-3 space-y-2"
+                      >
+                        <Label
+                          htmlFor={`save-field-${field.code}`}
+                          className="text-sm font-medium text-gray-900"
+                        >
+                          {field.description || field.code}
+                        </Label>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            id={`save-field-${field.code}`}
+                            placeholder={t("radiology_enter_value")}
+                            value={value}
+                            onChange={(e) => {
+                              const newFields = [...saveFields];
+                              newFields[index] = {
+                                ...field,
+                                value: encodeFieldValue(e.target.value, unit),
+                              };
+                              setSaveFields(newFields);
+                            }}
+                          />
+                          {/* Fixed: the report form accepts only this one unit. */}
+                          {unit && (
+                            <span className="shrink-0 text-sm text-gray-600">
+                              {unit}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+          <DialogFooter className="pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSaveTemplateFor(null)}
+            >
+              {t("radiology_cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={saveTemplate}
+              loading={createTemplateMutation.isPending}
+              disabled={!saveTitle.trim()}
+            >
+              {t("radiology_save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

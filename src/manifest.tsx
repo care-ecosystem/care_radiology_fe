@@ -1,7 +1,8 @@
-import { ComponentProps, lazy, Suspense } from "react";
+import { ComponentProps, lazy, ReactNode, Suspense } from "react";
 import routes from "./routes";
 import { Router, ScanHeart } from "lucide-react";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { RadiologyScope } from "@/components/RadiologyScope";
 import {
   DICOM_CARE_TYPE,
   DICOM_ENABLER_CARE_TYPE,
@@ -54,22 +55,26 @@ function LoadingFallback() {
 // Wrapper for ServiceRequestAction
 function ServiceRequestActionWrapper(props: any) {
   return (
-    <ErrorBoundary>
-      <Suspense fallback={<LoadingFallback />}>
-        <ServiceRequestActionComponent {...props} />
-      </Suspense>
-    </ErrorBoundary>
+    <RadiologyScope>
+      <ErrorBoundary>
+        <Suspense fallback={<LoadingFallback />}>
+          <ServiceRequestActionComponent {...props} />
+        </Suspense>
+      </ErrorBoundary>
+    </RadiologyScope>
   );
 }
 
 // Wrapper for FacilityHomeActions
 function FacilityHomeActionsWrapper(props: any) {
   return (
-    <ErrorBoundary>
-      <Suspense fallback={<LoadingFallback />}>
-        <FacilityHomeActionsComponent {...props} />
-      </Suspense>
-    </ErrorBoundary>
+    <RadiologyScope>
+      <ErrorBoundary>
+        <Suspense fallback={<LoadingFallback />}>
+          <FacilityHomeActionsComponent {...props} />
+        </Suspense>
+      </ErrorBoundary>
+    </RadiologyScope>
   );
 }
 
@@ -87,66 +92,78 @@ function DiagnosticReportResultsTableOverrideWrapper(props: any) {
 // Wrapper for DiagnosticReportOverride
 function DiagnosticReportOverrideWrapper(props: any) {
   return (
-    <ErrorBoundary>
-      <Suspense fallback={<LoadingFallback />}>
-        <DiagnosticReportOverrideComponent {...props} />
-      </Suspense>
-    </ErrorBoundary>
+    <RadiologyScope>
+      <ErrorBoundary>
+        <Suspense fallback={<LoadingFallback />}>
+          <DiagnosticReportOverrideComponent {...props} />
+        </Suspense>
+      </ErrorBoundary>
+    </RadiologyScope>
   );
 }
 
 // Wrapper for RadiologyEncounterTab
 function RadiologyEncounterTabWrapper(props: any) {
   return (
-    <ErrorBoundary>
-      <Suspense fallback={<LoadingFallback />}>
-        <RadiologyEncounterTabComponent {...props} />
-      </Suspense>
-    </ErrorBoundary>
+    <RadiologyScope>
+      <ErrorBoundary>
+        <Suspense fallback={<LoadingFallback />}>
+          <RadiologyEncounterTabComponent {...props} />
+        </Suspense>
+      </ErrorBoundary>
+    </RadiologyScope>
   );
 }
 
 // Wrapper for the DICOM device configure form
 function DicomDeviceConfigureFormWrapper(props: ComponentProps<typeof DicomDeviceConfigureFormComponent>) {
   return (
-    <ErrorBoundary>
-      <Suspense fallback={<LoadingFallback />}>
-        <DicomDeviceConfigureFormComponent {...props} />
-      </Suspense>
-    </ErrorBoundary>
+    <RadiologyScope>
+      <ErrorBoundary>
+        <Suspense fallback={<LoadingFallback />}>
+          <DicomDeviceConfigureFormComponent {...props} />
+        </Suspense>
+      </ErrorBoundary>
+    </RadiologyScope>
   );
 }
 
 // Wrapper for the DICOM device show page card
 function DicomDeviceShowPageCardWrapper(props: ComponentProps<typeof DicomDeviceShowPageCardComponent>) {
   return (
-    <ErrorBoundary>
-      <Suspense fallback={<LoadingFallback />}>
-        <DicomDeviceShowPageCardComponent {...props} />
-      </Suspense>
-    </ErrorBoundary>
+    <RadiologyScope>
+      <ErrorBoundary>
+        <Suspense fallback={<LoadingFallback />}>
+          <DicomDeviceShowPageCardComponent {...props} />
+        </Suspense>
+      </ErrorBoundary>
+    </RadiologyScope>
   );
 }
 
 // Wrapper for the DICOM Enabler configure form
 function DicomEnablerConfigureFormWrapper(props: ComponentProps<typeof DicomEnablerConfigureFormComponent>) {
   return (
-    <ErrorBoundary>
-      <Suspense fallback={<LoadingFallback />}>
-        <DicomEnablerConfigureFormComponent {...props} />
-      </Suspense>
-    </ErrorBoundary>
+    <RadiologyScope>
+      <ErrorBoundary>
+        <Suspense fallback={<LoadingFallback />}>
+          <DicomEnablerConfigureFormComponent {...props} />
+        </Suspense>
+      </ErrorBoundary>
+    </RadiologyScope>
   );
 }
 
 // Wrapper for the DICOM Enabler show page card
 function DicomEnablerShowPageCardWrapper(props: ComponentProps<typeof DicomEnablerShowPageCardComponent>) {
   return (
-    <ErrorBoundary>
-      <Suspense fallback={<LoadingFallback />}>
-        <DicomEnablerShowPageCardComponent {...props} />
-      </Suspense>
-    </ErrorBoundary>
+    <RadiologyScope>
+      <ErrorBoundary>
+        <Suspense fallback={<LoadingFallback />}>
+          <DicomEnablerShowPageCardComponent {...props} />
+        </Suspense>
+      </ErrorBoundary>
+    </RadiologyScope>
   );
 }
 
@@ -161,9 +178,23 @@ function ServiceRequestReportWorkflowOverrideWrapper(props: ComponentProps<typeo
   );
 }
 
+// Every route page renders inside RadiologyScope, so the plugin's scoped styles apply.
+const scopedRoutes = Object.fromEntries(
+  Object.entries(routes).map(([path, render]) => {
+    // Each route takes its own params; the host passes the matched ones as strings.
+    const renderRoute = render as (params: Record<string, string>) => ReactNode;
+    return [
+      path,
+      (params: Record<string, string>): ReactNode => (
+        <RadiologyScope>{renderRoute(params)}</RadiologyScope>
+      ),
+    ];
+  }),
+);
+
 const manifest = {
   plugin: "care_radiology_fe",
-  routes,
+  routes: scopedRoutes,
   extends: [],
   components: {
     ServiceRequestAction: ServiceRequestActionWrapper,

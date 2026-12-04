@@ -78,7 +78,7 @@ export interface DicomDeviceMetadata {
 
 // care_metadata of a device with care_type "dicom-enabler"
 export interface DicomEnablerDeviceMetadata {
-  ip: string;
+  ip?: string;
   store_scp?: Partial<DicomEndpoint>;
   modality_scp?: Partial<DicomEndpoint>;
   assignment_status?: ModalityAssignmentStatus;

@@ -164,146 +164,140 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
 
   if (!hasRadiologyAccess && isPermissionError) {
     return (
-      <div className="radiology-container">
-        <EmptyState
-          className="h-full min-h-96"
-          title={t("radiology_permission_check_failed_title")}
-          description={t("radiology_permission_check_failed_description")}
-        />
-      </div>
+      <EmptyState
+        className="h-full min-h-96"
+        title={t("radiology_permission_check_failed_title")}
+        description={t("radiology_permission_check_failed_description")}
+      />
     );
   }
 
   if (!hasRadiologyAccess) {
     return (
-      <div className="radiology-container">
-        <EmptyState
-          className="h-full min-h-96"
-          title={t("radiology_no_access_title")}
-          description={t("radiology_no_access_description")}
-        />
-      </div>
+      <EmptyState
+        className="h-full min-h-96"
+        title={t("radiology_no_access_title")}
+        description={t("radiology_no_access_description")}
+      />
     );
   }
 
   return (
-    <div className="radiology-container">
-      <div className="py-4">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-          {canReadRadiology && (
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 size-4" />
-              <Input
-                placeholder={t("dicom_search_by_study_name_or_accession_number")}
-                className="pl-10 focus-visible:ring-1"
-                value={searchInput}
-                onChange={handleSearch}
-              />
-            </div>
-          )}
-          {canReadRadiology && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="secondary"
-                  className="text-sm font-semibold text-secondary-800"
+    <div className="py-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        {canReadRadiology && (
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 size-4" />
+            <Input
+              placeholder={t("dicom_search_by_study_name_or_accession_number")}
+              className="pl-10 focus-visible:ring-1"
+              value={searchInput}
+              onChange={handleSearch}
+            />
+          </div>
+        )}
+        {canReadRadiology && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="secondary"
+                className="text-sm font-semibold text-secondary-800"
+              >
+                <span className="flex flex-row items-center gap-1">
+                  <CareIcon icon="l-filter" />
+                  <span>{t("radiology_filter")}</span>
+                </span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-max">
+              {(["active", "archived"] as const).map((state) => (
+                <DropdownMenuItem
+                  key={state}
+                  className="text-primary-900 whitespace-nowrap"
+                  onSelect={() => {
+                    setArchivedFilter(state);
+                    setPage(0);
+                  }}
                 >
-                  <span className="flex flex-row items-center gap-1">
-                    <CareIcon icon="l-filter" />
-                    <span>{t("radiology_filter")}</span>
-                  </span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-max">
-                {(["active", "archived"] as const).map((state) => (
-                  <DropdownMenuItem
-                    key={state}
-                    className="text-primary-900 whitespace-nowrap"
-                    onSelect={() => {
-                      setArchivedFilter(state);
-                      setPage(0);
-                    }}
-                  >
-                    {t(`radiology_${state}_studies`)}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-          {canUploadDicom && (
-            <Button
-              variant="primary"
-              className="ml-auto"
-              onClick={() => setShowUploader(true)}
-            >
-              <Plus className="size-4 mr-1" />
-              {t("dicom_upload_data")}
-            </Button>
-          )}
-        </div>
-
-        {archivedFilter !== undefined && (
-          <div className="flex flex-row gap-2 mt-2 mx-2 mb-4">
-            <Badge
-              variant="outline"
-              className="cursor-pointer"
-              onClick={() => {
-                setArchivedFilter(undefined);
-                setPage(0);
-              }}
-            >
-              {t(`radiology_${archivedFilter}_studies`)}
-              <CareIcon icon="l-times-circle" className="ml-1" />
-            </Badge>
-          </div>
+                  {t(`radiology_${state}_studies`)}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
-
         {canUploadDicom && (
-          <EncounterDicomUploadDialog
-            open={showUploader}
-            onClose={() => setShowUploader(false)}
-            patientId={patient.id}
-            encounterId={encounter.id}
-            onUploadSuccess={handleUploadSuccess}
-          />
-        )}
-
-        {!canReadRadiology ? (
-          <EmptyState
-            className="min-h-64"
-            title={t("radiology_no_access_title")}
-            description={t("radiology_no_access_description")}
-          />
-        ) : isLoading ? (
-          <div className="grid gap-2">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <Skeleton key={index} className="h-12 w-full" />
-            ))}
-          </div>
-        ) : filteredStudies && filteredStudies.length > 0 ? (
-          <RadiologyStudyTable
-            studies={filteredStudies}
-            canArchive={canArchive}
-            onArchived={handleUploadSuccess}
-            patientId={patient.id}
-          />
-        ) : (
-          <Card className="col-span-full">
-            <CardContent className="p-6 text-center text-gray-500">
-              {t("dicom_no_studies_found")}
-            </CardContent>
-          </Card>
-        )}
-
-        {canReadRadiology && totalImagingStudies > IMAGING_STUDIES_PAGE_SIZE && (
-          <Pagination
-            data={{ totalCount: totalImagingStudies }}
-            onChange={(nextPage) => setPage(nextPage - 1)}
-            defaultPerPage={IMAGING_STUDIES_PAGE_SIZE}
-            cPage={page + 1}
-          />
+          <Button
+            variant="primary"
+            className="ml-auto"
+            onClick={() => setShowUploader(true)}
+          >
+            <Plus className="size-4 mr-1" />
+            {t("dicom_upload_data")}
+          </Button>
         )}
       </div>
+
+      {archivedFilter !== undefined && (
+        <div className="flex flex-row gap-2 mt-2 mx-2 mb-4">
+          <Badge
+            variant="outline"
+            className="cursor-pointer"
+            onClick={() => {
+              setArchivedFilter(undefined);
+              setPage(0);
+            }}
+          >
+            {t(`radiology_${archivedFilter}_studies`)}
+            <CareIcon icon="l-times-circle" className="ml-1" />
+          </Badge>
+        </div>
+      )}
+
+      {canUploadDicom && (
+        <EncounterDicomUploadDialog
+          open={showUploader}
+          onClose={() => setShowUploader(false)}
+          patientId={patient.id}
+          encounterId={encounter.id}
+          onUploadSuccess={handleUploadSuccess}
+        />
+      )}
+
+      {!canReadRadiology ? (
+        <EmptyState
+          className="min-h-64"
+          title={t("radiology_no_access_title")}
+          description={t("radiology_no_access_description")}
+        />
+      ) : isLoading ? (
+        <div className="grid gap-2">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Skeleton key={index} className="h-12 w-full" />
+          ))}
+        </div>
+      ) : filteredStudies && filteredStudies.length > 0 ? (
+        <RadiologyStudyTable
+          studies={filteredStudies}
+          canArchive={canArchive}
+          onArchived={handleUploadSuccess}
+          patientId={patient.id}
+        />
+      ) : (
+        <Card className="col-span-full">
+          <CardContent className="p-6 text-center text-gray-500">
+            {t("dicom_no_studies_found")}
+          </CardContent>
+        </Card>
+      )}
+
+      {canReadRadiology && totalImagingStudies > IMAGING_STUDIES_PAGE_SIZE && (
+        <Pagination
+          data={{ totalCount: totalImagingStudies }}
+          onChange={(nextPage) => setPage(nextPage - 1)}
+          defaultPerPage={IMAGING_STUDIES_PAGE_SIZE}
+          cPage={page + 1}
+        />
+      )}
     </div>
   );
 };

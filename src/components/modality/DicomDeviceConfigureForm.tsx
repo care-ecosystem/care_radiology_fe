@@ -109,72 +109,70 @@ export default function DicomDeviceConfigureForm({
   ) => emitChange({ ...meta, machine: { ...meta.machine, [key]: value } });
 
   return (
-    <div className="radiology-container">
-      <div className="space-y-6">
-        <FormSection title={t("radiology_modality_dicom_enabler")}>
-          <SelectField
-            label={t("radiology_modality_dicom_enabler")}
-            required
-            isEmpty={!meta.dicom_enabler}
-          >
-            <ComboBox
-              options={enablerOptions}
-              value={meta.dicom_enabler ?? null}
-              onSelect={(value) => {
-                emitChange({ ...meta, dicom_enabler: value });
-                setEnablerSearch("");
-              }}
-              search={enablerSearch}
-              onSearchChange={setEnablerSearch}
-              loading={enablersLoading}
-              placeholder={t("radiology_modality_select_dicom_enabler")}
-              searchPlaceholder={t("radiology_modality_search_dicom_enabler")}
-              emptyMessage={t("radiology_modality_no_dicom_enablers_found")}
-              loadingMessage={t("radiology_loading")}
-            />
-            {linkedEnablerIssues.length > 0 && (
-              <DeviceStatusWarning
-                issues={linkedEnablerIssues}
-                message={linkedEnablerWarning}
-              />
-            )}
-          </SelectField>
-        </FormSection>
-        <FormSection title={t("radiology_modality_machine")}>
-          <AeTitleField
-            label={t("radiology_modality_ae_title")}
-            required
-            placeholder={t("radiology_modality_machine_ae_title_placeholder")}
-            tooltip={t("radiology_modality_machine_ae_title_tooltip")}
-            value={meta.machine?.ae_title ?? ""}
-            onChange={(value) => handleMachineChange("ae_title", value)}
+    <div className="space-y-6">
+      <FormSection title={t("radiology_modality_dicom_enabler")}>
+        <SelectField
+          label={t("radiology_modality_dicom_enabler")}
+          required
+          isEmpty={!meta.dicom_enabler}
+        >
+          <ComboBox
+            options={enablerOptions}
+            value={meta.dicom_enabler ?? null}
+            onSelect={(value) => {
+              emitChange({ ...meta, dicom_enabler: value });
+              setEnablerSearch("");
+            }}
+            search={enablerSearch}
+            onSearchChange={setEnablerSearch}
+            loading={enablersLoading}
+            placeholder={t("radiology_modality_select_dicom_enabler")}
+            searchPlaceholder={t("radiology_modality_search_dicom_enabler")}
+            emptyMessage={t("radiology_modality_no_dicom_enablers_found")}
+            loadingMessage={t("radiology_loading")}
           />
-          <SelectField
-            label={t("radiology_modality_code")}
-            required
-            tooltip={t("radiology_modality_code_tooltip")}
-            isEmpty={!meta.machine?.modality}
-          >
-            <ComboBox
-              options={MODALITY_CODE_OPTIONS}
-              value={meta.machine?.modality ?? null}
-              onSelect={(value) =>
-                handleMachineChange("modality", value as ModalityCode)
-              }
-              placeholder={t("radiology_modality_select_code")}
-              searchPlaceholder={t("radiology_modality_search_code")}
-              emptyMessage={t("radiology_modality_no_codes_found")}
+          {linkedEnablerIssues.length > 0 && (
+            <DeviceStatusWarning
+              issues={linkedEnablerIssues}
+              message={linkedEnablerWarning}
             />
-          </SelectField>
-          <Ipv4Field
-            label={t("radiology_modality_ip")}
-            placeholder={t("radiology_modality_machine_ip_placeholder")}
-            tooltip={t("radiology_modality_machine_ip_tooltip")}
-            value={meta.machine?.ip ?? ""}
-            onChange={(value) => handleMachineChange("ip", value)}
+          )}
+        </SelectField>
+      </FormSection>
+      <FormSection title={t("radiology_modality_machine")}>
+        <AeTitleField
+          label={t("radiology_modality_ae_title")}
+          required
+          placeholder={t("radiology_modality_machine_ae_title_placeholder")}
+          tooltip={t("radiology_modality_machine_ae_title_tooltip")}
+          value={meta.machine?.ae_title ?? ""}
+          onChange={(value) => handleMachineChange("ae_title", value)}
+        />
+        <SelectField
+          label={t("radiology_modality_code")}
+          required
+          tooltip={t("radiology_modality_code_tooltip")}
+          isEmpty={!meta.machine?.modality}
+        >
+          <ComboBox
+            options={MODALITY_CODE_OPTIONS}
+            value={meta.machine?.modality ?? null}
+            onSelect={(value) =>
+              handleMachineChange("modality", value as ModalityCode)
+            }
+            placeholder={t("radiology_modality_select_code")}
+            searchPlaceholder={t("radiology_modality_search_code")}
+            emptyMessage={t("radiology_modality_no_codes_found")}
           />
-        </FormSection>
-      </div>
+        </SelectField>
+        <Ipv4Field
+          label={t("radiology_modality_ip")}
+          placeholder={t("radiology_modality_machine_ip_placeholder")}
+          tooltip={t("radiology_modality_machine_ip_tooltip")}
+          value={meta.machine?.ip ?? ""}
+          onChange={(value) => handleMachineChange("ip", value)}
+        />
+      </FormSection>
     </div>
   );
 }

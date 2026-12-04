@@ -300,174 +300,180 @@ export function DiagnosticReportResultsTableOverride({
 
   const patientId =
     serviceRequestDetail?.encounter?.patient?.id ?? urlPatientId;
+  const hasPluginContent =
+    !!serviceRequestTitle || hasStudies || radiologyObservations.length > 0;
 
   return (
-    <div className="radiology-container">
-      <div className="space-y-4">
-        {serviceRequestTitle && (
-          <div>
-            <div className="text-sm text-gray-500">
-              {t("radiology_service_request")}
+    <div className="space-y-4">
+      {hasPluginContent && (
+        <div className="radiology-container">
+          <div className="space-y-4">
+            {serviceRequestTitle && (
+              <div>
+                <div className="text-sm text-gray-500">
+                  {t("radiology_service_request")}
+                </div>
+                <div className="text-sm font-medium text-gray-900">
+                  {serviceRequestTitle}
+                </div>
+              </div>
+            )}
+
+            {hasStudies &&
+              (isPrintPage ? (
+                <RadiologyStudyTable
+                  studies={studies}
+                  patientId={patientId}
+                  hideViewReport
+                  hideActions
+                />
+              ) : (
+                <Accordion
+                  type="single"
+                  collapsible
+                  className="rounded-lg border border-gray-200 bg-white"
+                >
+                  <AccordionItem value="studies" className="border-b-0">
+                    <AccordionTrigger className="px-3 py-2 text-sm font-medium text-gray-700 hover:no-underline">
+                      {t("radiology_view_studies")}
+                    </AccordionTrigger>
+                    <AccordionContent className="px-3 pt-1">
+                      <RadiologyStudyTable
+                        studies={studies}
+                        patientId={patientId}
+                        hideViewReport
+                      />
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              ))}
+
+            {radiologyObservations.length > 0 && (
+              <>
+                {radiologyObservations.map((observation) => {
+                  const hasComponents =
+                    observation.component && observation.component.length > 0;
+
+                  return (
+                    <div
+                      key={observation.id}
+                      className="space-y-4 mb-8 rounded-lg border border-gray-200 bg-white p-4"
+                    >
+                      <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                        <span className="w-full min-w-0 truncate text-sm font-medium text-gray-700 sm:w-auto">
+                          {observation.observation_definition?.title ||
+                            observation.observation_definition?.code?.display}
+                        </span>
+                        {isServiceRequestPage &&
+                          facilityId &&
+                          observation.observation_definition?.id && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="w-full shrink-0 sm:w-auto"
+                              disabled={loadingServiceRequest}
+                              onClick={() => openSaveTemplate(observation)}
+                            >
+                              <Plus className="size-4" />
+                              {t("radiology_save_as_observation_template")}
+                            </Button>
+                          )}
+                      </div>
+
+                      {!hasComponents && (
+                        <div>
+                          <p className="text-gray-700 whitespace-pre-wrap">
+                            {getValueText(observation.value)}
+                          </p>
+                        </div>
+                      )}
+
+                      {hasComponents &&
+                        observation.component!.map((component, index) => (
+                          <div key={component.code?.code ?? index}>
+                            <p className="text-sm text-gray-500">
+                              {component.code?.display || "-"}
+                            </p>
+                            <p className="text-gray-700 whitespace-pre-wrap">
+                              {getValueText(component.value)}
+                            </p>
+                          </div>
+                        ))}
+                    </div>
+                  );
+                })}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {restObservations.length > 0 && Base && (
+        <Base observations={restObservations} />
+      )}
+
+      <Dialog
+        open={!!saveTemplateFor}
+        onOpenChange={(open) => !open && setSaveTemplateFor(null)}
+      >
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-4xl max-h-[80vh] flex flex-col overflow-hidden">
+          <DialogHeader>
+            <DialogTitle className="break-words">
+              {t("radiology_save_as_observation_template")}
+              {serviceRequestDetail?.title &&
+                ` (${serviceRequestDetail.title})`}
+            </DialogTitle>
+            <DialogDescription>
+              {saveTemplateFor?.observation_definition?.title ||
+                saveTemplateFor?.observation_definition?.code?.display}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 min-h-0 overflow-y-auto space-y-4 py-1 px-1.5">
+            <div className="space-y-2">
+              <Label htmlFor="template-name">
+                {t("radiology_name")} <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="template-name"
+                placeholder={t("radiology_enter_name")}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+              />
             </div>
-            <div className="text-sm font-medium text-gray-900">
-              {serviceRequestTitle}
+            <div className="space-y-2">
+              <Label htmlFor="template-description">
+                {t("radiology_description")}
+              </Label>
+              <Input
+                id="template-description"
+                placeholder={t("radiology_description")}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
             </div>
           </div>
-        )}
-
-        {hasStudies &&
-          (isPrintPage ? (
-            <RadiologyStudyTable
-              studies={studies}
-              patientId={patientId}
-              hideViewReport
-              hideActions
-            />
-          ) : (
-            <Accordion
-              type="single"
-              collapsible
-              className="rounded-lg border border-gray-200 bg-white"
+          <DialogFooter className="pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSaveTemplateFor(null)}
             >
-              <AccordionItem value="studies" className="border-b-0">
-                <AccordionTrigger className="px-3 py-2 text-sm font-medium text-gray-700 hover:no-underline">
-                  {t("radiology_view_studies")}
-                </AccordionTrigger>
-                <AccordionContent className="px-3 pt-1">
-                  <RadiologyStudyTable
-                    studies={studies}
-                    patientId={patientId}
-                    hideViewReport
-                  />
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
-          ))}
-
-        {radiologyObservations.length > 0 && (
-          <>
-            {radiologyObservations.map((observation) => {
-              const hasComponents =
-                observation.component && observation.component.length > 0;
-
-              return (
-                <div
-                  key={observation.id}
-                  className="space-y-4 mb-8 rounded-lg border border-gray-200 bg-white p-4"
-                >
-                  <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                    <span className="w-full min-w-0 truncate text-sm font-medium text-gray-700 sm:w-auto">
-                      {observation.observation_definition?.title ||
-                        observation.observation_definition?.code?.display}
-                    </span>
-                    {isServiceRequestPage &&
-                      facilityId &&
-                      observation.observation_definition?.id && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="w-full shrink-0 sm:w-auto"
-                          disabled={loadingServiceRequest}
-                          onClick={() => openSaveTemplate(observation)}
-                        >
-                          <Plus className="size-4" />
-                          {t("radiology_save_as_observation_template")}
-                        </Button>
-                      )}
-                  </div>
-
-                  {!hasComponents && (
-                    <div>
-                      <p className="text-gray-700 whitespace-pre-wrap">
-                        {getValueText(observation.value)}
-                      </p>
-                    </div>
-                  )}
-
-                  {hasComponents &&
-                    observation.component!.map((component, index) => (
-                      <div key={component.code?.code ?? index}>
-                        <p className="text-sm text-gray-500">
-                          {component.code?.display || "-"}
-                        </p>
-                        <p className="text-gray-700 whitespace-pre-wrap">
-                          {getValueText(component.value)}
-                        </p>
-                      </div>
-                    ))}
-                </div>
-              );
-            })}
-          </>
-        )}
-
-        {restObservations.length > 0 && Base && (
-          <Base observations={restObservations} />
-        )}
-
-        <Dialog
-          open={!!saveTemplateFor}
-          onOpenChange={(open) => !open && setSaveTemplateFor(null)}
-        >
-          <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-4xl max-h-[80vh] flex flex-col overflow-hidden">
-            <DialogHeader>
-              <DialogTitle className="break-words">
-                {t("radiology_save_as_observation_template")}
-                {serviceRequestDetail?.title &&
-                  ` (${serviceRequestDetail.title})`}
-              </DialogTitle>
-              <DialogDescription>
-                {saveTemplateFor?.observation_definition?.title ||
-                  saveTemplateFor?.observation_definition?.code?.display}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-4 py-1 px-1.5">
-              <div className="space-y-2">
-                <Label htmlFor="template-name">
-                  {t("radiology_name")} <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="template-name"
-                  placeholder={t("radiology_enter_name")}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="template-description">
-                  {t("radiology_description")}
-                </Label>
-                <Input
-                  id="template-description"
-                  placeholder={t("radiology_description")}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                />
-              </div>
-            </div>
-            <DialogFooter className="pt-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setSaveTemplateFor(null)}
-              >
-                {t("radiology_cancel")}
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                onClick={saveTemplate}
-                loading={createTemplateMutation.isPending}
-                disabled={!title.trim()}
-              >
-                {t("radiology_save")}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </div>
+              {t("radiology_cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={saveTemplate}
+              loading={createTemplateMutation.isPending}
+              disabled={!title.trim()}
+            >
+              {t("radiology_save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

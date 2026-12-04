@@ -46,33 +46,31 @@ export default function DicomEnablerShowPageCard({
   );
 
   return (
-    <div className="radiology-container">
-      <Card className="w-full">
-        <CardHeader>
-          <CardTitle>{t("radiology_dicom_enabler_configuration")}</CardTitle>
-          <CardDescription>
-            {t("radiology_dicom_enabler_configuration_description")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <Field label={t("radiology_modality_sync_status")}>
-              <SyncStatus status={meta.assignment_status} />
-            </Field>
-            <Field label={t("radiology_modality_last_synced")}>
-              {meta.last_synced_at ? formatDateTime(meta.last_synced_at) : "--"}
-            </Field>
-            <Field label={t("radiology_modality_ip")}>{meta.ip || "--"}</Field>
-          </div>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            {renderEndpoint(t("radiology_modality_store_scp"), meta.store_scp)}
-            {renderEndpoint(
-              t("radiology_modality_modality_scp"),
-              meta.modality_scp,
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <Card className="w-full">
+      <CardHeader>
+        <CardTitle>{t("radiology_dicom_enabler_configuration")}</CardTitle>
+        <CardDescription>
+          {t("radiology_dicom_enabler_configuration_description")}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <Field label={t("radiology_modality_sync_status")}>
+            <SyncStatus status={meta.assignment_status} />
+          </Field>
+          <Field label={t("radiology_modality_last_synced")}>
+            {meta.last_synced_at ? formatDateTime(meta.last_synced_at) : "--"}
+          </Field>
+          <Field label={t("radiology_modality_ip")}>{meta.ip || "--"}</Field>
+        </div>
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {renderEndpoint(t("radiology_modality_store_scp"), meta.store_scp)}
+          {renderEndpoint(
+            t("radiology_modality_modality_scp"),
+            meta.modality_scp,
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

@@ -49,10 +49,10 @@ export type DeviceShowPageCardProps = {
 
 type WithAssignmentStatus = { assignment_status?: ModalityAssignmentStatus };
 
-export function withoutAssignmentStatus(
-  metadata: WithAssignmentStatus,
+export function withoutAssignmentStatus<T extends WithAssignmentStatus>(
+  metadata: T,
 ): Record<string, unknown> {
-  const rest: WithAssignmentStatus = { ...metadata };
+  const rest: Record<string, unknown> = { ...metadata };
   delete rest.assignment_status;
   return rest;
 }
