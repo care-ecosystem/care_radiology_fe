@@ -62,6 +62,9 @@ export default function DicomEnablerShowPageCard({
             {meta.last_synced_at ? formatDateTime(meta.last_synced_at) : "--"}
           </Field>
           <Field label={t("radiology_modality_ip")}>{meta.ip || "--"}</Field>
+          <Field label={t("radiology_dicom_enabler_fetch_paid_worklist")}>
+            {meta.fetch_paid_worklist ? t("radiology_yes") : t("radiology_no")}
+          </Field>
         </div>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {renderEndpoint(t("radiology_modality_store_scp"), meta.store_scp)}

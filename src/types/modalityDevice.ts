@@ -82,6 +82,7 @@ export interface DicomEnablerDeviceMetadata {
   store_scp?: Partial<DicomEndpoint>;
   modality_scp?: Partial<DicomEndpoint>;
   assignment_status?: ModalityAssignmentStatus;
+  fetch_paid_worklist?: boolean;
   last_synced_at?: string | null;
 }
 
