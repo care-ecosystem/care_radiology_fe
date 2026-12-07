@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PLUGIN_SLUG } from "@/constants";
@@ -40,6 +40,7 @@ export default function DicomEnablerConfigureForm({
   const { t } = useTranslation(PLUGIN_SLUG);
   const meta = metadata as DicomEnablerDeviceMetadata;
   useDropAssignmentStatus(meta, onChange);
+  const fetchPaidWorklistId = useId();
 
   const emitChange = (next: DicomEnablerDeviceMetadata) =>
     onChange(
@@ -126,8 +127,10 @@ export default function DicomEnablerConfigureForm({
           label={t("radiology_dicom_enabler_fetch_paid_worklist")}
           tooltip={t("radiology_dicom_enabler_fetch_paid_worklist_tooltip")}
           isEmpty={false}
+          htmlFor={fetchPaidWorklistId}
         >
           <ComboBox
+            id={fetchPaidWorklistId}
             options={[
               { value: "true", label: t("radiology_yes") },
               { value: "false", label: t("radiology_no") },

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PLUGIN_SLUG } from "@/constants";
@@ -40,6 +40,8 @@ export default function DicomDeviceConfigureForm({
   const { t } = useTranslation(PLUGIN_SLUG);
   const meta = metadata as DicomDeviceMetadata;
   useDropAssignmentStatus(meta, onChange);
+  const dicomEnablerId = useId();
+  const modalityCodeId = useId();
   useEffect(() => {
     if (!meta.study_uid_root) {
       onChange(
@@ -115,8 +117,10 @@ export default function DicomDeviceConfigureForm({
           label={t("radiology_modality_dicom_enabler")}
           required
           isEmpty={!meta.dicom_enabler}
+          htmlFor={dicomEnablerId}
         >
           <ComboBox
+            id={dicomEnablerId}
             options={enablerOptions}
             value={meta.dicom_enabler ?? null}
             onSelect={(value) => {
@@ -153,8 +157,10 @@ export default function DicomDeviceConfigureForm({
           required
           tooltip={t("radiology_modality_code_tooltip")}
           isEmpty={!meta.machine?.modality}
+          htmlFor={modalityCodeId}
         >
           <ComboBox
+            id={modalityCodeId}
             options={MODALITY_CODE_OPTIONS}
             value={meta.machine?.modality ?? null}
             onSelect={(value) =>
