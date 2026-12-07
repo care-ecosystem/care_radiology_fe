@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ClipboardList, Pencil, Plus } from "lucide-react";
-import { navigate } from "raviger";
+import { useNavigate } from "@tanstack/react-router";
 
 import { apis } from "@/apis";
 import { APIError } from "@/apis/request";
@@ -57,6 +57,7 @@ export default function ObservationTemplateSettings({
   facilityId: string;
 }) {
   const { t } = useTranslation(PLUGIN_SLUG);
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [activitySearch, setActivitySearch] = useState("");
@@ -318,7 +319,9 @@ export default function ObservationTemplateSettings({
           variant="outline"
           size="sm"
           className="mb-2 w-fit"
-          onClick={() => navigate(`/facility/${facilityId}/settings/general`)}
+          onClick={() =>
+            navigate({ to: `/facility/${facilityId}/settings/general` })
+          }
         >
           <ArrowLeft className="size-4" />
           {t("radiology_back")}

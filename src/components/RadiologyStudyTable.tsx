@@ -32,7 +32,7 @@ import { Label } from "@/components/ui/label";
 import { apis } from "@/apis";
 import { toast } from "@/lib/utils";
 import { formatName } from "@/utils/auditUtils";
-import { navigate } from "raviger";
+import { useNavigate } from "@tanstack/react-router";
 
 const formatUserName = (user?: DicomStudy["created_by"]) => {
   const name = formatName(user);
@@ -62,6 +62,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
   hideActions = false,
 }) => {
   const { t } = useTranslation(PLUGIN_SLUG);
+  const navigate = useNavigate();
   const showViewReport = !hideActions && !hideViewReport;
 
   const [selectedStudy, setSelectedStudy] = useState<DicomStudy | null>(null);
@@ -86,9 +87,9 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
   };
 
   const handleViewReport = (diagnosticReportId: string) => {
-    navigate(
-      `/facility/${facilityId}/patient/${patientId}/diagnostic_reports/${diagnosticReportId}`,
-    );
+    navigate({
+      to: `/facility/${facilityId}/patient/${patientId}/diagnostic_reports/${diagnosticReportId}`,
+    });
   };
 
   const renderArchiveDetails = (study: DicomStudy) => (
