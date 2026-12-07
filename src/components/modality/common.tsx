@@ -168,12 +168,14 @@ export function SelectField({
   required,
   isEmpty,
   tooltip,
+  htmlFor,
   children,
 }: {
   label: string;
   required?: boolean;
   isEmpty: boolean;
   tooltip?: string;
+  htmlFor?: string;
   children: ReactNode;
 }) {
   const errorId = useId();
@@ -184,6 +186,7 @@ export function SelectField({
   return (
     <div className="relative grid gap-2">
       <FieldLabel
+        htmlFor={htmlFor}
         label={label}
         required={required}
         error={error}
