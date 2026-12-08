@@ -7,6 +7,7 @@ import { APIError } from "@/apis/request";
 import { debounced } from "@/utils/query";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useServiceRequestDetail } from "@/hooks/useServiceRequestDetail";
+import { useDiagnosticReport } from "@/hooks/useDiagnosticReport";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -84,6 +85,20 @@ export default function ObservationTemplateOverride({
   const { data: serviceRequestDetail } = useServiceRequestDetail(
     facilityId,
     serviceRequestId,
+  );
+
+  const { data: latestReport } = useDiagnosticReport(
+    serviceRequestDetail?.encounter?.patient?.id,
+    serviceRequestDetail?.diagnostic_reports?.[0]?.id,
+  );
+  const savedDefinitionIds = useMemo(
+    () =>
+      new Set(
+        latestReport?.observations?.map(
+          (obs) => obs.observation_definition?.id,
+        ),
+      ),
+    [latestReport],
   );
 
   const queryClient = useQueryClient();
@@ -237,9 +252,6 @@ export default function ObservationTemplateOverride({
   if (serviceRequestDetail?.category !== SERVICE_REQUEST_OVERRIDE_CATEGORY) {
     return null;
   }
-
-  const hasDiagnosticReports =
-    (serviceRequestDetail?.diagnostic_reports?.length ?? 0) > 0;
 
   const activityDefinitionId = serviceRequestDetail?.activity_definition?.id;
 
@@ -446,7 +458,8 @@ export default function ObservationTemplateOverride({
                         <ClipboardList className="size-4" />
                         {t("radiology_use_template")}
                       </Button>
-                      {hasDiagnosticReports && (
+                      {!!definition.id &&
+                        savedDefinitionIds.has(definition.id) && (
                         <Button
                           type="button"
                           variant="outline"
