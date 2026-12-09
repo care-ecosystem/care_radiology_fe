@@ -1,5 +1,5 @@
 import { DicomStudy, DiagnosticReportStatus } from "@/types/dicom";
-import { FC, useMemo, useState } from "react";
+import { FC, useEffect, useMemo, useState } from "react";
 import {
   Table,
   TableBody,
@@ -50,7 +50,6 @@ type ViewReportButtonProps = {
   onClick: (diagnosticReportId: string) => void;
 };
 
-
 const ViewReportButton: FC<ViewReportButtonProps> = ({
   patientId,
   diagnosticReportId,
@@ -59,10 +58,19 @@ const ViewReportButton: FC<ViewReportButtonProps> = ({
 }) => {
   const { t } = useTranslation(PLUGIN_SLUG);
   const isFinal = status === DiagnosticReportStatus.final;
-  const { data: report } = useDiagnosticReport(
+  const { data: report, isError } = useDiagnosticReport(
     patientId,
     isFinal ? undefined : diagnosticReportId,
   );
+
+  useEffect(() => {
+    if (isError) {
+      toast.error(t("dicom_view_report_load_failed"), {
+        id: "dicom-view-report-load-failed",
+      });
+    }
+  }, [isError, t]);
+
   if (!isFinal && !report?.observations?.length) return null;
 
   return (
