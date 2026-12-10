@@ -1,5 +1,5 @@
 import { DicomStudy, DiagnosticReportStatus } from "@/types/dicom";
-import { FC, useMemo, useState } from "react";
+import { FC, useEffect, useMemo, useState } from "react";
 import {
   Table,
   TableBody,
@@ -33,6 +33,7 @@ import { apis } from "@/apis";
 import { toast } from "@/lib/utils";
 import { formatName } from "@/utils/auditUtils";
 import { useNavigate } from "@tanstack/react-router";
+import { useDiagnosticReport } from "@/hooks/useDiagnosticReport";
 
 const formatUserName = (user?: DicomStudy["created_by"]) => {
   const name = formatName(user);
@@ -41,6 +42,49 @@ const formatUserName = (user?: DicomStudy["created_by"]) => {
 
 const formatSeriesValue = (value?: string | string[] | null) =>
   (Array.isArray(value) ? value.join(", ") : value) || "—";
+
+type ViewReportButtonProps = {
+  patientId: string;
+  diagnosticReportId: string;
+  status?: DiagnosticReportStatus | null;
+  onClick: (diagnosticReportId: string) => void;
+};
+
+const ViewReportButton: FC<ViewReportButtonProps> = ({
+  patientId,
+  diagnosticReportId,
+  status,
+  onClick,
+}) => {
+  const { t } = useTranslation(PLUGIN_SLUG);
+  const isFinal = status === DiagnosticReportStatus.final;
+  const { data: report, isError } = useDiagnosticReport(
+    patientId,
+    isFinal ? undefined : diagnosticReportId,
+  );
+
+  useEffect(() => {
+    if (isError) {
+      toast.error(t("dicom_view_report_load_failed"), {
+        id: "dicom-view-report-load-failed",
+      });
+    }
+  }, [isError, t]);
+
+  if (!isFinal && !report?.observations?.length) return null;
+
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => onClick(diagnosticReportId)}
+      className="text-xs h-auto py-1 px-2"
+    >
+      <FileText size={16} className="mr-1" />
+      {t("dicom_view_report")}
+    </Button>
+  );
+};
 
 type RadiologyStudyTableProps = {
   className?: string;
@@ -227,19 +271,16 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                         !study.is_archived &&
                         patientId &&
                         study.service_request?.diagnostic_report_id && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                              handleViewReport(
-                                study.service_request!.diagnostic_report_id!,
-                              )
+                          <ViewReportButton
+                            patientId={patientId}
+                            diagnosticReportId={
+                              study.service_request.diagnostic_report_id
                             }
-                            className="text-xs h-auto py-1 px-2"
-                          >
-                            <FileText size={16} className="mr-1" />
-                            {t("dicom_view_report")}
-                          </Button>
+                            status={
+                              study.service_request.diagnostic_report_status
+                            }
+                            onClick={handleViewReport}
+                          />
                         )}
                       {!study.is_archived &&
                         patientId &&
