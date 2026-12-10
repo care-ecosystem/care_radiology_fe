@@ -28,7 +28,7 @@ manifest. New components must follow that — an unguarded plugin crash takes do
 ## Integrates with
 - Backend plugin: `care_radiology` (`/api/care_radiology/`)
 - Shared singletons in `vite.config.mjs`: react, react-dom, react-i18next,
-  @tanstack/react-query, raviger, sonner
+  @tanstack/react-query, @tanstack/react-router (pinned to care_fe's version), sonner
 - Reads its own config through `src/utils/pluginConfig.ts` →
   `window.__CARE_PLUGIN_RUNTIME__.meta[PLUGIN_SLUG]`
 

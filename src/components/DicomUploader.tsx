@@ -314,7 +314,6 @@ export default function DicomUploader({
               ref={folderInputRef}
               type="file"
               multiple
-              // @ts-expect-error - works for directories
               webkitdirectory=""
               onChange={handleFilesPicked}
               className="hidden"
