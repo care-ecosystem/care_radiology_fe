@@ -24,6 +24,8 @@
   "radiology_enter_name": "Enter Name",
   "radiology_update": "Update",
   "radiology_close": "Close",
+  "close": "Close",
+  "remove": "Remove",
   "radiology_observation": "Observation",
   "radiology_observation_templates": "Templates",
   "radiology_failed_to_load_templates": "Failed to load templates",

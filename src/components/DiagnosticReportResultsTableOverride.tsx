@@ -335,8 +335,6 @@ export function DiagnosticReportResultsTableOverride({
                 />
               ) : (
                 <Accordion
-                  type="single"
-                  collapsible
                   className="rounded-lg border border-gray-200 bg-white"
                 >
                   <AccordionItem value="studies" className="border-b-0">

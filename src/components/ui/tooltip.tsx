@@ -1,105 +1,120 @@
+/**
+ * @name tooltip
+ * @description A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it.
+ * @dependencies @base-ui/react
+ * @type registry:ui
+ */
+import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import * as React from "react";
-import { createPortal } from "react-dom";
 
+import {
+  type RenderProp,
+  resolveAsChild,
+} from "@/components/ui/overlay-compat";
 import { cn } from "@/lib/utils";
 
-const GAP = 8;
-const VIEWPORT_MARGIN = 8;
+const TooltipDelayContext = React.createContext<{
+  delay: number;
+  disableHoverableContent?: boolean;
+}>({ delay: 0 });
 
-interface TooltipProps {
-  content: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-}
-
-export function Tooltip({ content, children, className }: TooltipProps) {
-  const id = React.useId();
-  const triggerRef = React.useRef<HTMLSpanElement>(null);
-  const bubbleRef = React.useRef<HTMLDivElement>(null);
-  const [open, setOpen] = React.useState(false);
-  const arrowRef = React.useRef<HTMLSpanElement>(null);
-
-  // Measure and place the bubble before paint; it starts hidden so it never
-  // flashes at the corner.
-  React.useLayoutEffect(() => {
-    const bubbleEl = bubbleRef.current;
-    const arrowEl = arrowRef.current;
-    const trigger = triggerRef.current?.getBoundingClientRect();
-    if (!open || !bubbleEl || !arrowEl || !trigger) return;
-    const bubble = bubbleEl.getBoundingClientRect();
-
-    const onTop = trigger.top - bubble.height - GAP >= VIEWPORT_MARGIN;
-    const center = trigger.left + trigger.width / 2;
-    const left = Math.min(
-      Math.max(center - bubble.width / 2, VIEWPORT_MARGIN),
-      window.innerWidth - bubble.width - VIEWPORT_MARGIN,
-    );
-    bubbleEl.style.left = `${left}px`;
-    bubbleEl.style.top = `${onTop ? trigger.top - bubble.height - GAP : trigger.bottom + GAP}px`;
-    bubbleEl.dataset.side = onTop ? "top" : "bottom";
-    bubbleEl.style.visibility = "visible";
-    arrowEl.style.left = `${center - left}px`;
-    arrowEl.style.top = onTop ? "" : "-4px";
-    arrowEl.style.bottom = onTop ? "-4px" : "";
-  }, [open]);
-
-  React.useEffect(() => {
-    if (!open) return;
-    const close = () => setOpen(false);
-    const onKeyDown = (e: KeyboardEvent) => e.key === "Escape" && close();
-    const onPointerDown = (e: PointerEvent) => {
-      if (!triggerRef.current?.contains(e.target as Node)) close();
-    };
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [open]);
-
+function Tooltip({
+  delayDuration,
+  disableHoverableContent,
+  disableHoverablePopup,
+  ...props
+}: TooltipPrimitive.Root.Props & {
+  delayDuration?: number;
+  disableHoverableContent?: boolean;
+}) {
+  const inherited = React.useContext(TooltipDelayContext);
+  const context = React.useMemo(
+    () => ({
+      delay: delayDuration ?? inherited.delay,
+      disableHoverableContent:
+        disableHoverableContent ?? inherited.disableHoverableContent,
+    }),
+    [delayDuration, disableHoverableContent, inherited],
+  );
   return (
-    <>
-      <span
-        ref={triggerRef}
-        className="inline-flex"
-        aria-describedby={open ? id : undefined}
-        onMouseEnter={() => setOpen(true)}
-        onMouseLeave={() => setOpen(false)}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        onClick={() => setOpen(true)}
-      >
-        {children}
-      </span>
-      {open &&
-        createPortal(
-          <div className="radiology-container">
-            <div
-              ref={bubbleRef}
-              id={id}
-              role="tooltip"
-              style={{ top: 0, left: 0, visibility: "hidden" }}
-              className={cn(
-                // care_fe's TooltipContent look.
-                "pointer-events-none fixed z-50 w-fit max-w-xs whitespace-pre-line rounded-md bg-foreground px-3 py-1.5 text-xs text-background animate-in fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2",
-                className,
-              )}
-            >
-              {content}
-              <span
-                ref={arrowRef}
-                aria-hidden
-                className="absolute size-2.5 -translate-x-1/2 rotate-45 rounded-[2px] bg-foreground"
-              />
-            </div>
-          </div>,
-          document.body,
-        )}
-    </>
+    <TooltipDelayContext.Provider value={context}>
+      <TooltipPrimitive.Root
+        data-slot="tooltip"
+        disableHoverablePopup={
+          disableHoverablePopup ?? context.disableHoverableContent
+        }
+        {...props}
+      />
+    </TooltipDelayContext.Provider>
   );
 }
+
+function TooltipTrigger({
+  asChild,
+  render,
+  children,
+  ...props
+}: Omit<TooltipPrimitive.Trigger.Props, "render"> & {
+  asChild?: boolean;
+  render?: RenderProp;
+}) {
+  const { delay } = React.useContext(TooltipDelayContext);
+  const resolved = resolveAsChild(asChild, children, render);
+  return (
+    <TooltipPrimitive.Trigger
+      data-slot="tooltip-trigger"
+      delay={delay}
+      render={resolved.render}
+      {...props}
+    >
+      {resolved.children}
+    </TooltipPrimitive.Trigger>
+  );
+}
+
+function TooltipContent({
+  className,
+  side = "top",
+  sideOffset = 4,
+  align = "center",
+  alignOffset = 0,
+  children,
+  ...props
+}: TooltipPrimitive.Popup.Props &
+  Pick<
+    TooltipPrimitive.Positioner.Props,
+    "align" | "alignOffset" | "side" | "sideOffset"
+  >) {
+  return (
+    <TooltipPrimitive.Portal>
+      {/* Portalled outside RadiologyScope: re-enter the scoped Tailwind styles. */}
+      <div className="radiology-container">
+        <TooltipPrimitive.Positioner
+          align={align}
+          alignOffset={alignOffset}
+          side={side}
+          sideOffset={sideOffset}
+          className="isolate z-50"
+        >
+          <TooltipPrimitive.Popup
+            data-slot="tooltip-content"
+            className={cn(
+              "bg-foreground text-background data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md px-3 py-1.5 text-xs has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm",
+              className,
+            )}
+            {...props}
+          >
+            {children}
+            <TooltipPrimitive.Arrow className="bg-foreground fill-foreground z-50 size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px] data-[side=bottom]:top-1 data-[side=inline-end]:top-1/2! data-[side=inline-end]:-left-1 data-[side=inline-end]:-translate-y-1/2 data-[side=inline-start]:top-1/2! data-[side=inline-start]:-right-1 data-[side=inline-start]:-translate-y-1/2 data-[side=left]:top-1/2! data-[side=left]:-right-1 data-[side=left]:-translate-y-1/2 data-[side=right]:top-1/2! data-[side=right]:-left-1 data-[side=right]:-translate-y-1/2 data-[side=top]:-bottom-2.5" />
+          </TooltipPrimitive.Popup>
+        </TooltipPrimitive.Positioner>
+      </div>
+    </TooltipPrimitive.Portal>
+  );
+}
+
+export {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+};

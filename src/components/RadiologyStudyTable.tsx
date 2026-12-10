@@ -1,5 +1,5 @@
 import { DicomStudy, DiagnosticReportStatus } from "@/types/dicom";
-import { FC, useEffect, useMemo, useRef, useState } from "react";
+import { FC, useEffect, useMemo, useState } from "react";
 import {
   Table,
   TableBody,
@@ -35,7 +35,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
-import { Tooltip } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { apis } from "@/apis";
 import { cn, toast } from "@/lib/utils";
 import { formatName } from "@/utils/auditUtils";
@@ -149,7 +153,6 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
   const [studyToArchive, setStudyToArchive] = useState<DicomStudy | null>(null);
   const [archiveReason, setArchiveReason] = useState("");
   const [isArchiving, setIsArchiving] = useState(false);
-  const rowMenuUsedPointer = useRef(false);
   const selectedModalities =
     (selectedStudy?.study_modalities as string[] | undefined)?.join(", ") ||
     "—";
@@ -349,17 +352,19 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                         {studyName}
                       </span>
                       {study.is_archived && (
-                        <Tooltip
-                          className="max-w-xs"
-                          content={renderArchiveTooltip(study)}
-                        >
-                          <button
-                            type="button"
-                            className="inline-flex shrink-0 cursor-help items-center gap-1 rounded-sm border border-strong-border bg-muted-background px-2 py-px text-xs leading-4 font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                          >
-                            {t("radiology_archived")}
-                            <Info className="size-3" />
-                          </button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              type="button"
+                              className="inline-flex shrink-0 cursor-help items-center gap-1 rounded-sm border border-strong-border bg-muted-background px-2 py-px text-xs leading-4 font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            >
+                              {t("radiology_archived")}
+                              <Info className="size-3" />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs">
+                            {renderArchiveTooltip(study)}
+                          </TooltipContent>
                         </Tooltip>
                       )}
                     </div>
@@ -387,13 +392,15 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                     className={cn("px-4 text-muted-foreground", cellText)}
                   >
                     {study.study_date ? (
-                      <Tooltip
-                        content={format(
-                          study.study_date,
-                          "dd MMM yyyy, hh:mm a",
-                        )}
-                      >
-                        <span>{format(study.study_date, "dd MMMM, yyyy")}</span>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span>
+                            {format(study.study_date, "dd MMMM, yyyy")}
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {format(study.study_date, "dd MMM yyyy, hh:mm a")}
+                        </TooltipContent>
                       </Tooltip>
                     ) : (
                       "—"
@@ -433,39 +440,25 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                         )}
                         <DropdownMenu modal={false}>
                           <DropdownMenuTrigger
-                            asChild
-                            onPointerDown={() => {
-                              rowMenuUsedPointer.current = true;
-                            }}
-                            onKeyDown={() => {
-                              rowMenuUsedPointer.current = false;
-                            }}
+                            render={
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className={ROW_ICON_BUTTON_CLASS}
+                                aria-label={t("radiology_more_options")}
+                              />
+                            }
                           >
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className={ROW_ICON_BUTTON_CLASS}
-                              aria-label={t("radiology_more_options")}
-                            >
-                              <EllipsisVertical />
-                            </Button>
+                            <EllipsisVertical />
                           </DropdownMenuTrigger>
                           <DropdownMenuContent
                             align="end"
-                            animation="host"
                             className={ROW_MENU_CONTENT_CLASS}
-                            onKeyDown={() => {
-                              rowMenuUsedPointer.current = false;
-                            }}
-                            onCloseAutoFocus={(e) => {
-                              if (rowMenuUsedPointer.current) {
-                                e.preventDefault();
-                              }
-                            }}
+                            finalFocus={(closeType) => closeType === "keyboard"}
                           >
                             <DropdownMenuItem
                               className={ROW_MENU_ITEM_CLASS}
-                              onSelect={() => setSelectedStudy(study)}
+                              onClick={() => setSelectedStudy(study)}
                             >
                               <Info />
                               {t("radiology_info")}
@@ -483,7 +476,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                                       ROW_MENU_ITEM_CLASS,
                                       "text-red-600 focus:bg-red-600/10 focus:text-red-600 [&_svg]:text-red-600",
                                     )}
-                                    onSelect={() => setStudyToArchive(study)}
+                                    onClick={() => setStudyToArchive(study)}
                                   >
                                     <Archive />
                                     {t("radiology_archive")}

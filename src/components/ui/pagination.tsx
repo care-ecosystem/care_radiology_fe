@@ -6,7 +6,11 @@ import {
   ChevronsRight,
 } from "lucide-react";
 
-import { Tooltip } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { PLUGIN_SLUG } from "@/constants";
 import { cn } from "@/lib/utils";
 
@@ -168,26 +172,29 @@ interface NavButtonProps {
 
 const NavButton = (props: NavButtonProps) => {
   return (
-    <Tooltip content={props.tooltip}>
-      <button
-        type="button"
-        id={props.id}
-        disabled={props.disabled}
-        onClick={props.onClick}
-        aria-label={props.tooltip}
-        aria-current={props.selected ? "page" : undefined}
-        data-active={props.selected || undefined}
-        className={cn(
-          "inline-flex size-12 shrink-0 items-center justify-center rounded-[min(var(--radius-md),10px)] border border-transparent bg-clip-padding text-sm font-semibold tracking-wide whitespace-nowrap text-foreground transition select-none outline-0 md:size-10",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
-          "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-          props.selected
-            ? "border-stronger-border bg-background shadow-xs hover:bg-muted active:bg-muted/80 dark:border-input dark:bg-input/30 dark:hover:bg-input/50"
-            : "hover:bg-muted-background active:bg-muted dark:hover:bg-muted",
-        )}
-      >
-        {props.children}
-      </button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          id={props.id}
+          disabled={props.disabled}
+          onClick={props.onClick}
+          aria-label={props.tooltip}
+          aria-current={props.selected ? "page" : undefined}
+          data-active={props.selected || undefined}
+          className={cn(
+            "inline-flex size-12 shrink-0 items-center justify-center rounded-[min(var(--radius-md),10px)] border border-transparent bg-clip-padding text-sm font-semibold tracking-wide whitespace-nowrap text-foreground transition select-none outline-0 md:size-10",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
+            "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+            props.selected
+              ? "border-stronger-border bg-background shadow-xs hover:bg-muted active:bg-muted/80 dark:border-input dark:bg-input/30 dark:hover:bg-input/50"
+              : "hover:bg-muted-background active:bg-muted dark:hover:bg-muted",
+          )}
+        >
+          {props.children}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{props.tooltip}</TooltipContent>
     </Tooltip>
   );
 };

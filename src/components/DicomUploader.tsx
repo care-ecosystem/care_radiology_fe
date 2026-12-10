@@ -1,4 +1,3 @@
-import { ScrollArea } from "@radix-ui/react-scroll-area";
 import {
   CheckCircle2,
   XCircle,
@@ -293,10 +292,11 @@ export default function DicomUploader({
     <div className="flex min-h-0 flex-1 flex-col">
       <Card className="flex min-h-0 flex-1 flex-col shadow-sm border border-gray-200 bg-white">
         <CardHeader className="flex shrink-0 flex-col items-stretch gap-3 space-y-0 p-4 pb-3 sm:flex-row sm:items-center sm:justify-between sm:p-6 sm:pb-4">
-          <DialogTitle asChild>
-            <CardTitle className="text-xl font-semibold text-gray-800">
-              {t("dicom_uploader")}
-            </CardTitle>
+          <DialogTitle
+            render={<CardTitle />}
+            className="text-xl font-semibold text-gray-800"
+          >
+            {t("dicom_uploader")}
           </DialogTitle>
           <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
             <Button
@@ -414,7 +414,7 @@ export default function DicomUploader({
                 )}
               </div>
 
-              <ScrollArea className="min-h-0 flex-1 overflow-y-auto rounded-md border border-gray-100 bg-gray-50/40 p-3">
+              <div className="min-h-0 flex-1 overflow-y-auto rounded-md border border-gray-100 bg-gray-50/40 p-3">
                 <div className="space-y-2">
                   {files.map((file, index) => (
                     <div
@@ -433,7 +433,7 @@ export default function DicomUploader({
                     </div>
                   ))}
                 </div>
-              </ScrollArea>
+              </div>
             </>
           )}
           <div className="mt-6 flex shrink-0 flex-wrap justify-end gap-3">

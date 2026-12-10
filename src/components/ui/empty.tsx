@@ -1,8 +1,13 @@
-import * as React from "react";
+/**
+ * @name empty
+ * @description Displays an empty state when no data is available.
+ * @dependencies lucide-react
+ * @type registry:ui
+ */
+import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
-/** Port of care_fe's `components/ui/empty`, used by the host's list tabs. */
 function Empty({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -26,14 +31,31 @@ function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function EmptyMedia({ className, ...props }: React.ComponentProps<"div">) {
+const emptyMediaVariants = cva(
+  "mb-2 flex shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  {
+    variants: {
+      variant: {
+        default: "bg-transparent",
+        icon: "flex size-12 border border-soft-border shrink-0 inset-shadow-sm items-center justify-center rounded-lg bg-strong-background text-soft-foreground [&_svg:not([class*='size-'])]:size-6",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  },
+);
+
+function EmptyMedia({
+  className,
+  variant = "default",
+  ...props
+}: React.ComponentProps<"div"> & VariantProps<typeof emptyMediaVariants>) {
   return (
     <div
       data-slot="empty-icon"
-      className={cn(
-        "mb-2 flex size-12 shrink-0 items-center justify-center rounded-lg border border-soft-border bg-strong-background text-soft-foreground inset-shadow-sm [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-6",
-        className,
-      )}
+      data-variant={variant}
+      className={cn(emptyMediaVariants({ variant, className }))}
       {...props}
     />
   );
@@ -53,10 +75,33 @@ function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <div
       data-slot="empty-description"
-      className={cn("text-muted-foreground text-sm/relaxed", className)}
+      className={cn(
+        "text-muted-foreground [&>a:hover]:text-primary text-sm/relaxed [&>a]:underline [&>a]:underline-offset-4",
+        className,
+      )}
       {...props}
     />
   );
 }
 
-export { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle };
+function EmptyContent({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="empty-content"
+      className={cn(
+        "flex w-full max-w-sm min-w-0 flex-col items-center gap-4 text-sm text-balance",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+};
