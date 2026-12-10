@@ -1,5 +1,5 @@
 import { DicomStudy, DiagnosticReportStatus } from "@/types/dicom";
-import { FC, useEffect, useMemo, useState } from "react";
+import { FC, useEffect, useMemo, useRef, useState } from "react";
 import {
   Table,
   TableBody,
@@ -8,11 +8,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Archive, Eye, FileText, Info, MoreHorizontal } from "lucide-react";
+import {
+  Archive,
+  EllipsisVertical,
+  Eye,
+  FileText,
+  Info,
+} from "lucide-react";
 import { format } from "date-fns";
 import { PLUGIN_SLUG } from "@/constants";
 import { useTranslation } from "react-i18next";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,11 +31,13 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
+import { Tooltip } from "@/components/ui/tooltip";
 import { apis } from "@/apis";
-import { toast } from "@/lib/utils";
+import { cn, toast } from "@/lib/utils";
 import { formatName } from "@/utils/auditUtils";
 import { useNavigate } from "@tanstack/react-router";
 import { useDiagnosticReport } from "@/hooks/useDiagnosticReport";
@@ -39,6 +46,31 @@ const formatUserName = (user?: DicomStudy["created_by"]) => {
   const name = formatName(user);
   return name === "-" ? "—" : name;
 };
+
+const TABLE_HEAD_CLASS =
+  "h-10 min-h-10 bg-soft-background py-1 text-foreground";
+const TABLE_ROW_CLASS = "border-border transition-none";
+
+const ROW_BUTTON_SIZE_CLASS = "h-9 gap-1.5 px-3 text-sm";
+
+const ROW_ICON_BUTTON_CLASS =
+  "size-9 rounded-[min(var(--radius-md),10px)] text-foreground hover:bg-muted-background hover:text-foreground focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-expanded:bg-muted aria-expanded:text-foreground";
+
+
+  const FIXED_TABLE_CLASS = "table-fixed min-w-[59rem]";
+const COLUMN_WIDTH = {
+  accession: "w-[16%]",
+  date: "w-[16%]",
+  modality: "w-[16%]",
+
+  actions: "w-[22rem]",
+} as const;
+
+
+const ROW_MENU_CONTENT_CLASS =
+  "min-w-40 border-0 bg-background text-foreground ring-1 ring-foreground/10";
+const ROW_MENU_ITEM_CLASS =
+  "min-h-11 px-2.5 focus:bg-muted focus:text-foreground md:min-h-10 md:px-2";
 
 const formatSeriesValue = (value?: string | string[] | null) =>
   (Array.isArray(value) ? value.join(", ") : value) || "—";
@@ -77,10 +109,10 @@ const ViewReportButton: FC<ViewReportButtonProps> = ({
     <Button
       variant="outline"
       size="sm"
+      className={ROW_BUTTON_SIZE_CLASS}
       onClick={() => onClick(diagnosticReportId)}
-      className="text-xs h-auto py-1 px-2"
     >
-      <FileText size={16} className="mr-1" />
+      <FileText />
       {t("dicom_view_report")}
     </Button>
   );
@@ -94,6 +126,7 @@ type RadiologyStudyTableProps = {
   patientId?: string;
   hideViewReport?: boolean;
   hideActions?: boolean;
+  bordered?: boolean;
 };
 
 export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
@@ -104,15 +137,19 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
   patientId,
   hideViewReport = false,
   hideActions = false,
+  bordered = true,
 }) => {
   const { t } = useTranslation(PLUGIN_SLUG);
   const navigate = useNavigate();
   const showViewReport = !hideActions && !hideViewReport;
+  const fixedLayout = !hideActions;
+  const cellText = fixedLayout ? "truncate" : undefined;
 
   const [selectedStudy, setSelectedStudy] = useState<DicomStudy | null>(null);
   const [studyToArchive, setStudyToArchive] = useState<DicomStudy | null>(null);
   const [archiveReason, setArchiveReason] = useState("");
   const [isArchiving, setIsArchiving] = useState(false);
+  const rowMenuUsedPointer = useRef(false);
   const selectedModalities =
     (selectedStudy?.study_modalities as string[] | undefined)?.join(", ") ||
     "—";
@@ -175,6 +212,29 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
     </div>
   );
 
+  const renderArchiveTooltip = (study: DicomStudy) => (
+    <div className="space-y-1.5 text-left whitespace-normal">
+      <div>
+        <p className="text-xs opacity-70">{t("radiology_archived_reason")}</p>
+        <p className="break-words">{study.archive_reason || "—"}</p>
+      </div>
+      {(study.archived_by || study.archived_datetime) && (
+        <p className="text-xs opacity-70">
+          {[
+            study.archived_by &&
+              t("radiology_archived_by_name", {
+                name: formatUserName(study.archived_by),
+              }),
+            study.archived_datetime &&
+              format(study.archived_datetime, "dd MMM yyyy, hh:mm a"),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      )}
+    </div>
+  );
+
   const closeArchiveDialog = () => {
     setStudyToArchive(null);
     setArchiveReason("");
@@ -211,117 +271,203 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
   return (
     <>
       <div
-        className={`${className ?? ""} min-w-0 overflow-hidden rounded-md border`}
+        className={cn(
+          "min-w-0 overflow-hidden",
+          bordered && "rounded-md border border-border",
+          className,
+        )}
       >
-        <Table>
-          <TableHeader className="bg-gray-100">
-            <TableRow className="divide-x divide-gray-200">
-              <TableHead className="whitespace-nowrap">
+        <Table className={cn(fixedLayout && FIXED_TABLE_CLASS)}>
+          <TableHeader>
+            <TableRow className={cn(TABLE_ROW_CLASS, "hover:bg-transparent")}>
+              <TableHead className={cn(TABLE_HEAD_CLASS, "pl-4")}>
                 {t("radiology_study_name")}
               </TableHead>
-              <TableHead className="whitespace-nowrap">
+              <TableHead
+                className={cn(
+                  TABLE_HEAD_CLASS,
+                  "px-4",
+                  fixedLayout && COLUMN_WIDTH.accession,
+                )}
+              >
                 {t("radiology_accession_number")}
               </TableHead>
-              <TableHead className="whitespace-nowrap">
-                {t("radiology_study_date")}
-              </TableHead>
-              <TableHead className="whitespace-nowrap">
+              <TableHead
+                className={cn(
+                  TABLE_HEAD_CLASS,
+                  "px-4",
+                  fixedLayout && COLUMN_WIDTH.modality,
+                )}
+              >
                 {t("radiology_study_modality")}
               </TableHead>
+              <TableHead
+                className={cn(
+                  TABLE_HEAD_CLASS,
+                  "px-4",
+                  fixedLayout && COLUMN_WIDTH.date,
+                )}
+              >
+                {t("radiology_study_date")}
+              </TableHead>
               {!hideActions && (
-                <TableHead className="text-right whitespace-nowrap">
-                  {t("radiology_actions")}
+                <TableHead
+                  className={cn(
+                    TABLE_HEAD_CLASS,
+                    "pr-4 text-right",
+                    COLUMN_WIDTH.actions,
+                  )}
+                >
+                  <span className="sr-only">{t("radiology_actions")}</span>
                 </TableHead>
               )}
             </TableRow>
           </TableHeader>
-          <TableBody className="bg-white">
-            {studies?.map((study: DicomStudy) => (
-              <TableRow key={study.id} className="divide-x divide-gray-200">
-                <TableCell className="font-medium">
-                  {study.study_description || "—"}
-                </TableCell>
-                <TableCell className="whitespace-nowrap">
-                  {study.accession_number || "—"}
-                </TableCell>
-                <TableCell className="whitespace-nowrap">
-                  {(study.study_date
-                    ? format(study.study_date, "dd MMMM, yyyy")
-                    : null) || "—"}
-                </TableCell>
-                <TableCell className="whitespace-nowrap">
-                  <div>
-                    {(study.study_modalities as string[])?.join(", ") || "—"}
-                  </div>
-                  {study.service_request?.title && (
-                    <div className="text-xs text-gray-500">
-                      {study.service_request.title}
-                    </div>
+          <TableBody>
+            {studies?.map((study: DicomStudy) => {
+              const studyName = study.study_description || "—";
+              return (
+                <TableRow
+                  key={study.id}
+                  className={cn(
+                    TABLE_ROW_CLASS,
+                    "hover:bg-muted/40",
+                    study.is_archived && "bg-muted/30",
                   )}
-                </TableCell>
-                {!hideActions && (
-                  <TableCell>
-                    <div className="flex gap-2 items-center justify-end whitespace-nowrap">
-                      {study.is_archived && (
-                        <Badge variant="destructive">
-                          {t("radiology_archived")}
-                        </Badge>
-                      )}
-                      {showViewReport &&
-                        !study.is_archived &&
-                        patientId &&
-                        study.service_request?.diagnostic_report_id && (
-                          <ViewReportButton
-                            patientId={patientId}
-                            diagnosticReportId={
-                              study.service_request.diagnostic_report_id
-                            }
-                            status={
-                              study.service_request.diagnostic_report_status
-                            }
-                            onClick={handleViewReport}
-                          />
+                >
+                  <TableCell className="py-3 pl-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={cn(
+                          "truncate font-medium",
+                          study.is_archived
+                            ? "text-muted-foreground"
+                            : "text-foreground",
                         )}
-                      {!study.is_archived &&
-                        patientId &&
-                        study.encounter_id && (
+                        title={studyName}
+                      >
+                        {studyName}
+                      </span>
+                      {study.is_archived && (
+                        <Tooltip
+                          className="max-w-xs"
+                          content={renderArchiveTooltip(study)}
+                        >
+                          <button
+                            type="button"
+                            className="inline-flex shrink-0 cursor-help items-center gap-1 rounded-sm border border-strong-border bg-muted-background px-2 py-px text-xs leading-4 font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          >
+                            {t("radiology_archived")}
+                            <Info className="size-3" />
+                          </button>
+                        </Tooltip>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className={cn("px-4 text-muted-foreground", cellText)}
+                    title={study.accession_number || undefined}
+                  >
+                    {study.accession_number || "—"}
+                  </TableCell>
+                  <TableCell className="px-4 text-muted-foreground">
+                    <div className={cellText}>
+                      {(study.study_modalities as string[])?.join(", ") || "—"}
+                    </div>
+                    {study.service_request?.title && (
+                      <div
+                        className={cn("text-xs", cellText)}
+                        title={study.service_request.title}
+                      >
+                        {study.service_request.title}
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell
+                    className={cn("px-4 text-muted-foreground", cellText)}
+                  >
+                    {study.study_date ? (
+                      <Tooltip
+                        content={format(
+                          study.study_date,
+                          "dd MMM yyyy, hh:mm a",
+                        )}
+                      >
+                        <span>{format(study.study_date, "dd MMMM, yyyy")}</span>
+                      </Tooltip>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
+                  {!hideActions && (
+                    <TableCell className="pr-4 text-right">
+                      {/* Archived rows keep only the menu, with Info in it. */}
+                      <div className="flex items-center justify-end gap-1.5">
+                        {showViewReport &&
+                          !study.is_archived &&
+                          patientId &&
+                          study.service_request?.diagnostic_report_id && (
+                            <ViewReportButton
+                              patientId={patientId}
+                              diagnosticReportId={
+                                study.service_request.diagnostic_report_id
+                              }
+                              status={
+                                study.service_request.diagnostic_report_status
+                              }
+                              onClick={handleViewReport}
+                            />
+                          )}
+                        {!study.is_archived &&
+                          patientId &&
+                          study.encounter_id && (
                           <Button
                             variant="outline"
                             size="sm"
+                            className={ROW_BUTTON_SIZE_CLASS}
                             onClick={() => handleViewStudy(study)}
-                            className="text-xs h-auto py-1 px-2"
                           >
-                            <Eye size={16} className="mr-1" />
+                            <Eye />
                             {t("dicom_view_study")}
                           </Button>
                         )}
-                      {study.is_archived ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setSelectedStudy(study)}
-                          className="text-xs h-auto py-1 px-2"
-                        >
-                          <Info size={16} className="mr-1" />
-                          {t("radiology_info")}
-                        </Button>
-                      ) : (
                         <DropdownMenu modal={false}>
-                          <DropdownMenuTrigger asChild>
+                          <DropdownMenuTrigger
+                            asChild
+                            onPointerDown={() => {
+                              rowMenuUsedPointer.current = true;
+                            }}
+                            onKeyDown={() => {
+                              rowMenuUsedPointer.current = false;
+                            }}
+                          >
                             <Button
-                              variant="outline"
-                              size="sm"
-                              className="text-xs h-auto py-1 px-2"
+                              variant="ghost"
+                              size="icon"
+                              className={ROW_ICON_BUTTON_CLASS}
                               aria-label={t("radiology_more_options")}
                             >
-                              <MoreHorizontal size={16} />
+                              <EllipsisVertical />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
+                          <DropdownMenuContent
+                            align="end"
+                            animation="host"
+                            className={ROW_MENU_CONTENT_CLASS}
+                            onKeyDown={() => {
+                              rowMenuUsedPointer.current = false;
+                            }}
+                            onCloseAutoFocus={(e) => {
+                              if (rowMenuUsedPointer.current) {
+                                e.preventDefault();
+                              }
+                            }}
+                          >
                             <DropdownMenuItem
+                              className={ROW_MENU_ITEM_CLASS}
                               onSelect={() => setSelectedStudy(study)}
                             >
-                              <Info size={16} />
+                              <Info />
                               {t("radiology_info")}
                             </DropdownMenuItem>
                             {canArchive &&
@@ -330,21 +476,28 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                               study.service_request
                                 ?.diagnostic_report_status !==
                                 DiagnosticReportStatus.final && (
-                                <DropdownMenuItem
-                                  onSelect={() => setStudyToArchive(study)}
-                                >
-                                  <Archive size={16} />
-                                  {t("radiology_archive")}
-                                </DropdownMenuItem>
+                                <>
+                                  <DropdownMenuSeparator className="bg-border" />
+                                  <DropdownMenuItem
+                                    className={cn(
+                                      ROW_MENU_ITEM_CLASS,
+                                      "text-red-600 focus:bg-red-600/10 focus:text-red-600 [&_svg]:text-red-600",
+                                    )}
+                                    onSelect={() => setStudyToArchive(study)}
+                                  >
+                                    <Archive />
+                                    {t("radiology_archive")}
+                                  </DropdownMenuItem>
+                                </>
                               )}
                           </DropdownMenuContent>
                         </DropdownMenu>
-                      )}
-                    </div>
-                  </TableCell>
-                )}
-              </TableRow>
-            ))}
+                      </div>
+                    </TableCell>
+                  )}
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </div>

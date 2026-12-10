@@ -10,6 +10,30 @@
 }
 
 /*
+  The plugin's own colour tokens, for UI ported from care_fe. Fixed values, copied from
+  care_fe's light theme (Tailwind's neutral grays; its primary is emerald),
+  so the plugin looks like the host's Files tab without reading any of the
+  host's CSS variables. 
+*/
+@theme inline {
+  --color-background: #fff; /* white */
+  --color-foreground: oklch(14.5% 0 none); /* neutral-950 */
+  --color-muted: oklch(97% 0 none); /* neutral-100 */
+  --color-soft-background: oklch(98.5% 0 none); /* neutral-50 */
+  --color-muted-background: oklch(97% 0 none); /* neutral-100 */
+  --color-strong-background: oklch(92.2% 0 none); /* neutral-200 */
+  --color-muted-foreground: oklch(37.1% 0 none); /* neutral-700 */
+  --color-soft-foreground: oklch(43.9% 0 none); /* neutral-600 */
+  --color-border: oklch(92.2% 0 none); /* neutral-200 */
+  --color-strong-border: oklch(87% 0 none); /* neutral-300 */
+  --color-soft-border: oklch(97% 0 none); /* neutral-100 */
+  --color-stronger-border: oklch(70.8% 0 none); /* neutral-400 */
+  --color-placeholder-foreground: oklch(55.6% 0 none); /* neutral-500 */
+  --color-input: oklch(87% 0 none); /* neutral-300 */
+  --color-ring: oklch(59.6% 0.145 163.225); /* emerald-600 */
+}
+
+/*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
   looks the same as it did with Tailwind CSS v3.

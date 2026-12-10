@@ -2,18 +2,28 @@ import { FC, useEffect, useState } from "react";
 import { EncounterTabProps } from "@/types/encounterTab";
 import { EncounterStatus } from "@/types/encounter";
 import { useTranslation } from "react-i18next";
-import { Plus, Search } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { Plus, ScanLine, SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { FilterSelect } from "@/components/ui/filter-select";
+import {
+  Frame,
+  FrameFooter,
+  FrameHeader,
+  FramePanel,
+} from "@/components/ui/frame";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import Pagination from "@/components/ui/pagination";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -29,29 +39,8 @@ import {
   toDicomStudies,
   useEncounterImagingStudies,
 } from "@/hooks/useRadiologyStudies";
+import { useUrlQueryParams } from "@/hooks/useUrlQueryParams";
 import EncounterDicomUploadDialog from "./EncounterDicomUploadDialog";
-
-// Same Unicons paths the host's CareIcon uses for the Files tab filter.
-const CARE_ICON_PATHS = {
-  "l-filter":
-    "M19,2H5A3,3,0,0,0,2,5V6.17a3,3,0,0,0,.25,1.2l0,.06a2.81,2.81,0,0,0,.59.86L9,14.41V21a1,1,0,0,0,.47.85A1,1,0,0,0,10,22a1,1,0,0,0,.45-.11l4-2A1,1,0,0,0,15,19V14.41l6.12-6.12a2.81,2.81,0,0,0,.59-.86l0-.06A3,3,0,0,0,22,6.17V5A3,3,0,0,0,19,2ZM13.29,13.29A1,1,0,0,0,13,14v4.38l-2,1V14a1,1,0,0,0-.29-.71L5.41,8H18.59ZM20,6H4V5A1,1,0,0,1,5,4H19a1,1,0,0,1,1,1Z",
-  "l-times-circle":
-    "M15.71,8.29a1,1,0,0,0-1.42,0L12,10.59,9.71,8.29A1,1,0,0,0,8.29,9.71L10.59,12l-2.3,2.29a1,1,0,0,0,0,1.42,1,1,0,0,0,1.42,0L12,13.41l2.29,2.3a1,1,0,0,0,1.42,0,1,1,0,0,0,0-1.42L13.41,12l2.3-2.29A1,1,0,0,0,15.71,8.29Zm3.36-3.36A10,10,0,1,0,4.93,19.07,10,10,0,1,0,19.07,4.93ZM17.66,17.66A8,8,0,1,1,20,12,7.95,7.95,0,0,1,17.66,17.66Z",
-} as const;
-
-const CareIcon: FC<{
-  icon: keyof typeof CARE_ICON_PATHS;
-  className?: string;
-}> = ({ icon, className }) => (
-  <svg
-    className={`care-${icon} care-svg-icon__baseline ${className ?? ""}`.trim()}
-    role="img"
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-  >
-    <path d={CARE_ICON_PATHS[icon]} fill="currentColor" />
-  </svg>
-);
 
 const RADIOLOGY_TAB_KEY = "radiology";
 const IMAGING_STUDIES_PAGE_SIZE = 14;
@@ -78,10 +67,21 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
 }) => {
   const { t } = useTranslation(PLUGIN_SLUG);
   const queryClient = useQueryClient();
-  const [searchInput, setSearchInput] = useState("");
-  const [page, setPage] = useState(0);
-  // undefined = no filter (all studies, no badge), like the Files tab.
-  const [archivedFilter, setArchivedFilter] = useState<ArchiveState>();
+
+  const [query, updateQuery] = useUrlQueryParams();
+  const page = Math.max((Number(query.get("page")) || 1) - 1, 0);
+  const isArchivedParam = query.get("is_archived");
+
+  const archivedFilter: ArchiveState | undefined =
+    isArchivedParam === "true"
+      ? "archived"
+      : isArchivedParam === "false"
+        ? "active"
+        : undefined;
+
+  const [searchInput, setSearchInput] = useState(() => query.get("name") ?? "");
+  const setPage = (nextPage: number) =>
+    updateQuery({ page: String(nextPage + 1) });
   const [showUploader, setShowUploader] = useState(false);
   const facilityId = encounter.facility?.id;
   const {
@@ -156,9 +156,13 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
     );
   });
 
-  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchInput(e.target.value);
-  };
+  const isFiltered = !!searchTerm || archivedFilter !== undefined;
+  const setArchiveFilter = (state?: ArchiveState) =>
+    updateQuery({
+      is_archived:
+        state === "archived" ? "true" : state === "active" ? "false" : undefined,
+      page: undefined,
+    });
 
   if (isPermissionLoading) return null;
 
@@ -184,75 +188,6 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
 
   return (
     <div className="py-4">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        {canReadRadiology && (
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 size-4" />
-            <Input
-              placeholder={t("dicom_search_by_study_name_or_accession_number")}
-              className="pl-10 focus-visible:ring-1"
-              value={searchInput}
-              onChange={handleSearch}
-            />
-          </div>
-        )}
-        {canReadRadiology && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="secondary"
-                className="text-sm font-semibold text-secondary-800"
-              >
-                <span className="flex flex-row items-center gap-1">
-                  <CareIcon icon="l-filter" />
-                  <span>{t("radiology_filter")}</span>
-                </span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-max">
-              {(["active", "archived"] as const).map((state) => (
-                <DropdownMenuItem
-                  key={state}
-                  className="text-primary-900 whitespace-nowrap"
-                  onSelect={() => {
-                    setArchivedFilter(state);
-                    setPage(0);
-                  }}
-                >
-                  {t(`radiology_${state}_studies`)}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        {canUploadDicom && (
-          <Button
-            variant="primary"
-            className="ml-auto"
-            onClick={() => setShowUploader(true)}
-          >
-            <Plus className="size-4 mr-1" />
-            {t("dicom_upload_data")}
-          </Button>
-        )}
-      </div>
-
-      {archivedFilter !== undefined && (
-        <div className="flex flex-row gap-2 mt-2 mx-2 mb-4">
-          <Badge
-            variant="outline"
-            className="cursor-pointer"
-            onClick={() => {
-              setArchivedFilter(undefined);
-              setPage(0);
-            }}
-          >
-            {t(`radiology_${archivedFilter}_studies`)}
-            <CareIcon icon="l-times-circle" className="ml-1" />
-          </Badge>
-        </div>
-      )}
-
       {canUploadDicom && (
         <EncounterDicomUploadDialog
           open={showUploader}
@@ -264,39 +199,124 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
       )}
 
       {!canReadRadiology ? (
-        <EmptyState
-          className="min-h-64"
-          title={t("radiology_no_access_title")}
-          description={t("radiology_no_access_description")}
-        />
-      ) : isLoading ? (
-        <div className="grid gap-2">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-12 w-full" />
-          ))}
-        </div>
-      ) : filteredStudies && filteredStudies.length > 0 ? (
-        <RadiologyStudyTable
-          studies={filteredStudies}
-          canArchive={canArchive}
-          onArchived={handleUploadSuccess}
-          patientId={patient.id}
-        />
+        <>
+          {canUploadDicom && (
+            <div className="mb-4 flex justify-end">
+              <Button variant="primary" onClick={() => setShowUploader(true)}>
+                <Plus className="size-4" />
+                {t("dicom_upload_data")}
+              </Button>
+            </div>
+          )}
+          <EmptyState
+            className="min-h-64"
+            title={t("radiology_no_access_title")}
+            description={t("radiology_no_access_description")}
+          />
+        </>
       ) : (
-        <Card className="col-span-full">
-          <CardContent className="p-6 text-center text-gray-500">
-            {t("dicom_no_studies_found")}
-          </CardContent>
-        </Card>
-      )}
+        <Frame className="min-w-0">
+          <FrameHeader className="flex-row flex-wrap items-center gap-2">
+            <InputGroup className="bg-background sm:w-auto sm:max-w-xs sm:flex-1">
+              <InputGroupInput
+                id="search-radiology-studies"
+                aria-label={t("dicom_search_by_study_name_or_accession_number")}
+                placeholder={t(
+                  "dicom_search_by_study_name_or_accession_number",
+                )}
+                value={searchInput}
+                onChange={(e) => {
+                  setSearchInput(e.target.value);
+                  updateQuery({ name: e.target.value.trim() || undefined });
+                }}
+              />
+              <InputGroupAddon>
+                <SearchIcon />
+              </InputGroupAddon>
+            </InputGroup>
+            <FilterSelect
+              value={archivedFilter ?? ""}
+              label={t("radiology_status")}
+              allLabel={t("radiology_all")}
+              options={[
+                { value: "active", label: t("radiology_active") },
+                { value: "archived", label: t("radiology_archived") },
+              ]}
+              onValueChange={(state) => setArchiveFilter(state as ArchiveState)}
+              onClear={() => setArchiveFilter(undefined)}
+            />
+            {canUploadDicom && (
+              <div className="ml-auto">
+                <Button
+                  variant="primary"
+                  className="h-12 md:h-10"
+                  onClick={() => setShowUploader(true)}
+                >
+                  <Plus className="size-4" />
+                  {t("dicom_upload_data")}
+                </Button>
+              </div>
+            )}
+          </FrameHeader>
 
-      {canReadRadiology && totalImagingStudies > IMAGING_STUDIES_PAGE_SIZE && (
-        <Pagination
-          data={{ totalCount: totalImagingStudies }}
-          onChange={(nextPage) => setPage(nextPage - 1)}
-          defaultPerPage={IMAGING_STUDIES_PAGE_SIZE}
-          cPage={page + 1}
-        />
+          <FramePanel className="min-w-0 overflow-hidden p-0">
+            {isLoading ? (
+              <div className="space-y-2 p-3" role="status">
+                {Array.from({ length: 5 }, (_, index) => (
+                  <Skeleton key={index} className="h-12 w-full" />
+                ))}
+              </div>
+            ) : !filteredStudies?.length ? (
+              <Empty className="p-6 sm:p-10">
+                <EmptyHeader>
+                  <EmptyMedia>
+                    <ScanLine />
+                  </EmptyMedia>
+                  <EmptyTitle>{t("dicom_no_studies_found")}</EmptyTitle>
+                  <EmptyDescription>
+                    {t(
+                      isFiltered
+                        ? "radiology_try_adjusting_filters_or_search"
+                        : "radiology_no_studies_description",
+                    )}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <RadiologyStudyTable
+                studies={filteredStudies}
+                canArchive={canArchive}
+                onArchived={handleUploadSuccess}
+                patientId={patient.id}
+                bordered={false}
+              />
+            )}
+          </FramePanel>
+
+          {totalImagingStudies > 0 && (
+            <FrameFooter className="flex-row flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-muted-foreground">
+                {t("radiology_studies_result_range", {
+                  start: page * IMAGING_STUDIES_PAGE_SIZE + 1,
+                  end: Math.min(
+                    (page + 1) * IMAGING_STUDIES_PAGE_SIZE,
+                    totalImagingStudies,
+                  ),
+                  total: totalImagingStudies,
+                })}
+              </p>
+              {totalImagingStudies > IMAGING_STUDIES_PAGE_SIZE && (
+                <Pagination
+                  data={{ totalCount: totalImagingStudies }}
+                  onChange={(nextPage) => setPage(nextPage - 1)}
+                  defaultPerPage={IMAGING_STUDIES_PAGE_SIZE}
+                  cPage={page + 1}
+                  className=""
+                />
+              )}
+            </FrameFooter>
+          )}
+        </Frame>
       )}
     </div>
   );
