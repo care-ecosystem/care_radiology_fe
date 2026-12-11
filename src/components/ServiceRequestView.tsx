@@ -82,6 +82,28 @@ export const ServiceRequestView: FC<SRProps> = ({
 
   const hasDiagnosticReports =
     (serviceRequestDetail?.diagnostic_reports?.length ?? 0) > 0;
+
+  const latestReport = serviceRequestDetail?.diagnostic_reports?.[0];
+  const studiesWithReport = useMemo(
+    () =>
+      latestReport
+        ? dicomStudies?.map((study) =>
+            study.service_request
+              ? {
+                  ...study,
+                  service_request: {
+                    ...study.service_request,
+                    diagnostic_report_id: latestReport.id,
+                    diagnostic_report_status:
+                      latestReport.status ??
+                      study.service_request.diagnostic_report_status,
+                  },
+                }
+              : study,
+          )
+        : dicomStudies,
+    [dicomStudies, latestReport],
+  );
   const hasActiveStudy = (dicomStudies ?? []).some(
     (study) => !study.is_archived,
   );
@@ -167,10 +189,11 @@ export const ServiceRequestView: FC<SRProps> = ({
                 )}
               </div>
               <RadiologyStudyTable
-                studies={dicomStudies}
+                studies={studiesWithReport}
                 canArchive={canArchive}
                 onArchived={invalidateServiceRequestQueries}
                 patientId={patientId}
+                compact
               />
             </div>
           </CardContent>

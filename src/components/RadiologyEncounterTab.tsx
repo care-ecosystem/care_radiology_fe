@@ -80,6 +80,8 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
         : undefined;
 
   const [searchInput, setSearchInput] = useState(() => query.get("name") ?? "");
+  const commitSearch = () =>
+    updateQuery({ name: searchInput.trim() || undefined });
   const setPage = (nextPage: number) =>
     updateQuery({ page: String(nextPage + 1) });
   const [showUploader, setShowUploader] = useState(false);
@@ -225,9 +227,10 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
                   "dicom_search_by_study_name_or_accession_number",
                 )}
                 value={searchInput}
-                onChange={(e) => {
-                  setSearchInput(e.target.value);
-                  updateQuery({ name: e.target.value.trim() || undefined });
+                onChange={(e) => setSearchInput(e.target.value)}
+                onBlur={commitSearch}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") commitSearch();
                 }}
               />
               <InputGroupAddon>

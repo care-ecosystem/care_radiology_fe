@@ -1,4 +1,5 @@
 import { Encounter } from "./encounter";
+import { DiagnosticReportStatus } from "./dicom";
 import { User } from "./user";
 
 export interface Coding {
@@ -9,6 +10,7 @@ export interface Coding {
 
 export interface DiagnosticReportReference {
   id: string;
+  status?: DiagnosticReportStatus;
   [key: string]: unknown;
 }
 

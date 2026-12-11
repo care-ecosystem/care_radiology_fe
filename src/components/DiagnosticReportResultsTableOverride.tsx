@@ -346,6 +346,7 @@ export function DiagnosticReportResultsTableOverride({
                         studies={studies}
                         patientId={patientId}
                         hideViewReport
+                        compact
                       />
                     </AccordionContent>
                   </AccordionItem>

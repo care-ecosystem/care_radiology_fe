@@ -131,6 +131,7 @@ type RadiologyStudyTableProps = {
   hideViewReport?: boolean;
   hideActions?: boolean;
   bordered?: boolean;
+  compact?: boolean;
 };
 
 export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
@@ -142,12 +143,15 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
   hideViewReport = false,
   hideActions = false,
   bordered = true,
+  compact = false,
 }) => {
   const { t } = useTranslation(PLUGIN_SLUG);
   const navigate = useNavigate();
   const showViewReport = !hideActions && !hideViewReport;
-  const fixedLayout = !hideActions;
+  const fixedLayout = !hideActions && !compact;
   const cellText = fixedLayout ? "truncate" : undefined;
+  // Without the fixed layout, keep short values on one line so they show in full.
+  const noWrap = fixedLayout ? undefined : "whitespace-nowrap";
 
   const [selectedStudy, setSelectedStudy] = useState<DicomStudy | null>(null);
   const [studyToArchive, setStudyToArchive] = useState<DicomStudy | null>(null);
@@ -315,7 +319,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                   className={cn(
                     TABLE_HEAD_CLASS,
                     "pr-4 text-right",
-                    COLUMN_WIDTH.actions,
+                    fixedLayout ? COLUMN_WIDTH.actions : "w-px",
                   )}
                 >
                   <span className="sr-only">{t("radiology_actions")}</span>
@@ -367,7 +371,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                     </div>
                   </TableCell>
                   <TableCell
-                    className={cn("px-4 text-muted-foreground", cellText)}
+                    className={cn("px-4 text-muted-foreground", cellText, noWrap)}
                     title={study.accession_number || undefined}
                   >
                     {study.accession_number || "—"}
@@ -386,7 +390,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                     )}
                   </TableCell>
                   <TableCell
-                    className={cn("px-4 text-muted-foreground", cellText)}
+                    className={cn("px-4 text-muted-foreground", cellText, noWrap)}
                   >
                     {study.study_date ? (
                       <Tooltip>
@@ -404,7 +408,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                     )}
                   </TableCell>
                   {!hideActions && (
-                    <TableCell className="pr-4 text-right">
+                    <TableCell className={cn("pr-4 text-right", noWrap)}>
                       {/* Archived rows keep only the menu, with Info in it. */}
                       <div className="flex items-center justify-end gap-1.5">
                         {showViewReport &&
