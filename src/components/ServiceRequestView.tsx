@@ -4,7 +4,7 @@ import RadiologyStudyTable from "./RadiologyStudyTable";
 import DicomUploader from "./DicomUploader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Label } from "@radix-ui/react-label";
+import { Label } from "@/components/ui/label";
 import { PlugConfigMeta } from "@/types/plugin";
 import { EncounterStatus } from "@/types/encounter";
 import { useServiceRequestDetail } from "@/hooks/useServiceRequestDetail";
@@ -82,6 +82,28 @@ export const ServiceRequestView: FC<SRProps> = ({
 
   const hasDiagnosticReports =
     (serviceRequestDetail?.diagnostic_reports?.length ?? 0) > 0;
+
+  const latestReport = serviceRequestDetail?.diagnostic_reports?.[0];
+  const studiesWithReport = useMemo(
+    () =>
+      latestReport
+        ? dicomStudies?.map((study) =>
+            study.service_request
+              ? {
+                  ...study,
+                  service_request: {
+                    ...study.service_request,
+                    diagnostic_report_id: latestReport.id,
+                    diagnostic_report_status:
+                      latestReport.status ??
+                      study.service_request.diagnostic_report_status,
+                  },
+                }
+              : study,
+          )
+        : dicomStudies,
+    [dicomStudies, latestReport],
+  );
   const hasActiveStudy = (dicomStudies ?? []).some(
     (study) => !study.is_archived,
   );
@@ -167,10 +189,11 @@ export const ServiceRequestView: FC<SRProps> = ({
                 )}
               </div>
               <RadiologyStudyTable
-                studies={dicomStudies}
+                studies={studiesWithReport}
                 canArchive={canArchive}
                 onArchived={invalidateServiceRequestQueries}
                 patientId={patientId}
+                compact
               />
             </div>
           </CardContent>
@@ -183,7 +206,7 @@ export const ServiceRequestView: FC<SRProps> = ({
             <CardContent className="p-8">
               <div className="flex flex-col gap-4 items-center">
                 <div className="text-center">
-                  <Label className="text-base font-semibold text-gray-950">
+                  <Label className="justify-center text-base font-semibold text-gray-950">
                     {t("dicom_upload_files_heading")}
                   </Label>
                   {canReadRadiology && (
@@ -232,7 +255,7 @@ export const ServiceRequestView: FC<SRProps> = ({
         >
           <DialogContent
             className="max-w-[calc(100%-2rem)] sm:max-w-4xl max-h-[90vh] flex flex-col overflow-hidden gap-0 p-0"
-            hideCloseButton
+            showCloseButton={false}
             aria-describedby={undefined}
           >
             <DicomUploader

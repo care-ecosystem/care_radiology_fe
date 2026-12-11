@@ -21,7 +21,7 @@ export const EncounterDicomUploadDialog: FC<Props> = ({
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent
         className="max-w-[calc(100%-2rem)] sm:max-w-4xl max-h-[90vh] flex flex-col overflow-hidden gap-0 p-0"
-        hideCloseButton
+        showCloseButton={false}
         aria-describedby={undefined}
       >
         <DicomUploader

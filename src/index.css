@@ -1,5 +1,6 @@
-
 @config '../tailwind.config.js';
+/* The config holds token names like `ring`; don't scan it for class names. */
+@source not '../tailwind.config.js';
 
 @layer theme, base, components, utilities;
 
@@ -8,6 +9,8 @@
   @import 'tailwindcss/preflight.css' layer(base);
   @import 'tailwindcss/utilities.css' layer(utilities);
 }
+
+@import "tw-animate-css";
 
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
@@ -51,4 +54,11 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+/* From care_fe's careui.css; used by the button base classes. */
+@utility rounded-squircle-lg {
+  @supports (corner-shape: superellipse(1.6)) {
+    @apply rounded-lg!;
+    corner-shape: superellipse(1.6);
+  }
 }
