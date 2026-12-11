@@ -69,7 +69,9 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
   const queryClient = useQueryClient();
 
   const [query, updateQuery] = useUrlQueryParams();
-  const page = Math.max((Number(query.get("page")) || 1) - 1, 0);
+  const pageParam = Number(query.get("page"));
+  const page =
+    Number.isSafeInteger(pageParam) && pageParam >= 1 ? pageParam - 1 : 0;
   const isArchivedParam = query.get("is_archived");
 
   const archivedFilter: ArchiveState | undefined =
@@ -79,7 +81,13 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
         ? "active"
         : undefined;
 
-  const [searchInput, setSearchInput] = useState(() => query.get("name") ?? "");
+  const nameParam = query.get("name") ?? "";
+  const [searchInput, setSearchInput] = useState(nameParam);
+  const [syncedNameParam, setSyncedNameParam] = useState(nameParam);
+  if (nameParam !== syncedNameParam) {
+    setSyncedNameParam(nameParam);
+    if (nameParam !== searchInput.trim()) setSearchInput(nameParam);
+  }
   const commitSearch = () =>
     updateQuery({ name: searchInput.trim() || undefined });
   const setPage = (nextPage: number) =>

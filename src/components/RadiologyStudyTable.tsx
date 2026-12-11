@@ -181,15 +181,15 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
   };
 
   const renderArchiveDetails = (study: DicomStudy) => (
-    <div className="rounded-lg border border-red-200 bg-red-50 overflow-hidden">
-      <div className="flex items-center gap-1.5 border-b border-red-200 bg-red-100 px-3 py-2 text-sm font-semibold text-red-900">
+    <div className="rounded-lg border border-destructive/30 bg-destructive/5 overflow-hidden">
+      <div className="flex items-center gap-1.5 border-b border-destructive/30 bg-destructive/10 px-3 py-2 text-sm font-semibold text-destructive">
         <Archive size={12} />
         {t("radiology_archived")}
       </div>
       <dl className="flex flex-col gap-3 p-3 text-sm">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-x-8">
           <div className="flex min-w-0 flex-col gap-0.5">
-            <dt className="text-sm font-semibold text-red-900">
+            <dt className="text-sm font-semibold text-destructive">
               {t("radiology_archived_on")}
             </dt>
             <dd className="break-words text-foreground">
@@ -199,7 +199,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
             </dd>
           </div>
           <div className="flex min-w-0 flex-col gap-0.5">
-            <dt className="text-sm font-semibold text-red-900">
+            <dt className="text-sm font-semibold text-destructive">
               {t("radiology_archived_by")}
             </dt>
             <dd className="break-words text-foreground">
@@ -208,7 +208,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-0.5">
-          <dt className="text-sm font-semibold text-red-900">
+          <dt className="text-sm font-semibold text-destructive">
             {t("radiology_archive_reason")}
           </dt>
           <dd className="break-words text-foreground">
@@ -589,17 +589,17 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
           <DialogHeader>
             <DialogTitle>
               <div className="flex flex-row">
-                <div className="my-1 mr-3 rounded-full bg-red-100 px-5 py-4 text-center">
+                <div className="my-1 mr-3 rounded-full bg-destructive/10 px-5 py-4 text-center">
                   <TriangleAlert
                     aria-hidden="true"
-                    className="size-[1.125rem] text-red-500"
+                    className="size-[1.125rem] text-destructive"
                   />
                 </div>
                 <div className="text-sm">
-                  <span className="block text-xl text-black">
+                  <span className="block text-xl text-foreground">
                     {t("radiology_archive_study")}
                   </span>
-                  <span className="text-sm text-secondary-600">
+                  <span className="text-sm text-muted-foreground">
                     {t("radiology_archive_irreversible")}
                   </span>
                 </div>
@@ -615,7 +615,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
             className="mx-2 my-4 flex w-full flex-col"
           >
             <div>
-              <Label htmlFor="archive-reason" className="mb-2 text-gray-800">
+              <Label htmlFor="archive-reason" className="mb-2 text-foreground">
                 <span>
                   <Trans
                     t={t}
