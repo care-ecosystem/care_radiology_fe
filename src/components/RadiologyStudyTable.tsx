@@ -632,6 +632,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
               <Textarea
                 id="archive-reason"
                 rows={6}
+                className="max-h-[40vh] overflow-y-auto wrap-anywhere"
                 required
                 placeholder={t("radiology_type_the_reason")}
                 value={archiveReason}
