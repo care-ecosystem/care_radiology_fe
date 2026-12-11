@@ -14,16 +14,15 @@ import {
   Eye,
   FileText,
   Info,
+  TriangleAlert,
 } from "lucide-react";
 import { format } from "date-fns";
 import { PLUGIN_SLUG } from "@/constants";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -35,6 +34,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Tooltip,
   TooltipContent,
@@ -188,7 +188,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
             <dt className="text-sm font-semibold text-red-900">
               {t("radiology_archived_on")}
             </dt>
-            <dd className="break-words text-gray-900">
+            <dd className="break-words text-foreground">
               {(study.archived_datetime
                 ? format(study.archived_datetime, "dd MMM yyyy, hh:mm a")
                 : null) || "—"}
@@ -198,7 +198,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
             <dt className="text-sm font-semibold text-red-900">
               {t("radiology_archived_by")}
             </dt>
-            <dd className="break-words text-gray-900">
+            <dd className="break-words text-foreground">
               {formatUserName(study.archived_by)}
             </dd>
           </div>
@@ -207,7 +207,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
           <dt className="text-sm font-semibold text-red-900">
             {t("radiology_archive_reason")}
           </dt>
-          <dd className="break-words text-gray-900">
+          <dd className="break-words text-foreground">
             {study.archive_reason || "—"}
           </dd>
         </div>
@@ -247,10 +247,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
     if (!studyToArchive || !patientId) return;
 
     const reason = archiveReason.trim();
-    if (!reason) {
-      toast.warning(t("radiology_please_enter_archive_reason"));
-      return;
-    }
+    if (!reason) return;
 
     setIsArchiving(true);
     try {
@@ -395,7 +392,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <span>
-                            {format(study.study_date, "dd MMMM, yyyy")}
+                            {format(study.study_date, "dd MMM yyyy")}
                           </span>
                         </TooltipTrigger>
                         <TooltipContent>
@@ -472,10 +469,8 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                                 <>
                                   <DropdownMenuSeparator className="bg-border" />
                                   <DropdownMenuItem
-                                    className={cn(
-                                      ROW_MENU_ITEM_CLASS,
-                                      "text-red-600 focus:bg-red-600/10 focus:text-red-600 [&_svg]:text-red-600",
-                                    )}
+                                    variant="destructive"
+                                    className={ROW_MENU_ITEM_CLASS}
                                     onClick={() => setStudyToArchive(study)}
                                   >
                                     <Archive />
@@ -511,45 +506,45 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
 
               <div className="grid grid-cols-2 gap-x-8 gap-y-6 mb-4">
                 <div className="flex flex-col items-start gap-1">
-                  <span className="text-sm font-semibold text-gray-700">
+                  <span className="text-sm font-semibold text-muted-foreground">
                     {t("radiology_study_date")}
                   </span>
-                  <span className="text-sm text-gray-700">
+                  <span className="text-sm text-muted-foreground">
                     {(selectedStudy.study_date
-                      ? format(selectedStudy.study_date, "dd MMMM, yyyy")
+                      ? format(selectedStudy.study_date, "dd MMM yyyy")
                       : null) || "—"}
                   </span>
                 </div>
                 <div className="flex flex-col items-start gap-1">
-                  <span className="text-sm font-semibold text-gray-700">
+                  <span className="text-sm font-semibold text-muted-foreground">
                     {t("radiology_study_modality")}
                   </span>
-                  <span className="text-sm text-gray-700">
+                  <span className="text-sm text-muted-foreground">
                     {selectedModalities}
                   </span>
                 </div>
                 <div className="flex flex-col items-start gap-1">
-                  <span className="text-sm font-semibold text-gray-700">
+                  <span className="text-sm font-semibold text-muted-foreground">
                     {t("radiology_created_by")}
                   </span>
-                  <span className="text-sm text-gray-700">
+                  <span className="text-sm text-muted-foreground">
                     {formatUserName(selectedStudy.created_by)}
                   </span>
                 </div>
                 <div className="flex flex-col items-start gap-1">
-                  <span className="text-sm font-semibold text-gray-700">
+                  <span className="text-sm font-semibold text-muted-foreground">
                     {t("radiology_updated_by")}
                   </span>
-                  <span className="text-sm text-gray-700">
+                  <span className="text-sm text-muted-foreground">
                     {formatUserName(selectedStudy.updated_by)}
                   </span>
                 </div>
               </div>
 
               <div
-                className={`border rounded-lg bg-gray-50 overflow-hidden ${selectedStudy.is_archived ? "mb-4" : ""}`}
+                className={`border border-border rounded-lg bg-soft-background overflow-hidden ${selectedStudy.is_archived ? "mb-4" : ""}`}
               >
-                <div className="flex justify-between gap-4 border-b bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700">
+                <div className="flex justify-between gap-4 border-b border-border bg-muted px-3 py-2 text-sm font-semibold text-muted-foreground">
                   <span>{t("radiology_series_description")}</span>
                   <span>{t("radiology_instance_count")}</span>
                 </div>
@@ -558,7 +553,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                     selectedStudy.study_series.map((series) => (
                       <div
                         key={series.series_uid}
-                        className="flex justify-between gap-4 text-sm text-gray-800 py-1"
+                        className="flex justify-between gap-4 text-sm text-foreground py-1"
                       >
                         <span>
                           {formatSeriesValue(series.series_description)}
@@ -569,7 +564,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                       </div>
                     ))
                   ) : (
-                    <p className="text-gray-500 text-sm">
+                    <p className="text-soft-foreground text-sm">
                       {t("radiology_no_series_found")}
                     </p>
                   )}
@@ -586,49 +581,77 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
         open={!!studyToArchive}
         onOpenChange={(open) => !open && closeArchiveDialog()}
       >
-        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("radiology_archive_study")}</DialogTitle>
-            <DialogDescription>
-              {t("radiology_archive_study_description", {
-                study:
-                  studyToArchive?.study_description ||
-                  studyToArchive?.study_uid,
-              })}
-            </DialogDescription>
+            <DialogTitle>
+              <div className="flex flex-row">
+                <div className="my-1 mr-3 rounded-full bg-red-100 px-5 py-4 text-center">
+                  <TriangleAlert
+                    aria-hidden="true"
+                    className="size-[1.125rem] text-red-500"
+                  />
+                </div>
+                <div className="text-sm">
+                  <span className="block text-xl text-black">
+                    {t("radiology_archive_study")}
+                  </span>
+                  <span className="text-sm text-secondary-600">
+                    {t("radiology_archive_irreversible")}
+                  </span>
+                </div>
+              </div>
+            </DialogTitle>
           </DialogHeader>
 
-          <div className="grid gap-2">
-            <Label htmlFor="archive-reason">
-              {t("radiology_archive_reason")}
-            </Label>
-            <textarea
-              id="archive-reason"
-              rows={3}
-              value={archiveReason}
-              onChange={(e) => setArchiveReason(e.target.value)}
-              placeholder={t("radiology_enter_archive_reason")}
-              className="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm shadow-xs placeholder:text-gray-500 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-gray-950 disabled:opacity-50"
-            />
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              onClick={closeArchiveDialog}
-              disabled={isArchiving}
-            >
-              {t("radiology_cancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleArchive}
-              loading={isArchiving}
-              disabled={!archiveReason.trim()}
-            >
-              {t("radiology_archive")}
-            </Button>
-          </DialogFooter>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleArchive();
+            }}
+            className="mx-2 my-4 flex w-full flex-col"
+          >
+            <div>
+              <Label htmlFor="archive-reason" className="mb-2 text-gray-800">
+                <span>
+                  <Trans
+                    t={t}
+                    i18nKey="radiology_state_reason_for_archiving"
+                    values={{
+                      name:
+                        studyToArchive?.study_description ||
+                        studyToArchive?.study_uid,
+                    }}
+                    components={{ strong: <strong /> }}
+                  />
+                </span>
+              </Label>
+              <Textarea
+                id="archive-reason"
+                rows={6}
+                required
+                placeholder={t("radiology_type_the_reason")}
+                value={archiveReason}
+                onChange={(e) => setArchiveReason(e.target.value)}
+              />
+            </div>
+            <div className="mt-4 flex flex-col-reverse justify-end gap-2 md:flex-row">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeArchiveDialog}
+                disabled={isArchiving}
+              >
+                {t("radiology_cancel")}
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={isArchiving || !archiveReason.trim()}
+              >
+                {t("radiology_proceed")}
+              </Button>
+            </div>
+          </form>
         </DialogContent>
       </Dialog>
     </>

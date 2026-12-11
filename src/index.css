@@ -1,4 +1,6 @@
 @config '../tailwind.config.js';
+/* The config holds token names like `ring`; don't scan it for class names. */
+@source not '../tailwind.config.js';
 
 @layer theme, base, components, utilities;
 
@@ -9,75 +11,6 @@
 }
 
 @import "tw-animate-css";
-
-/*
-  The plugin's own colour tokens, for UI ported from care_fe. Fixed values, copied from
-  care_fe's light theme (Tailwind's neutral grays; its primary is emerald),
-  so the plugin looks like the host's Files tab without reading any of the
-  host's CSS variables. 
-*/
-@theme inline {
-  --color-background: #fff; /* white */
-  --color-foreground: oklch(14.5% 0 none); /* neutral-950 */
-  --color-muted: oklch(97% 0 none); /* neutral-100 */
-  --color-soft-background: oklch(98.5% 0 none); /* neutral-50 */
-  --color-muted-background: oklch(97% 0 none); /* neutral-100 */
-  --color-strong-background: oklch(92.2% 0 none); /* neutral-200 */
-  --color-muted-foreground: oklch(37.1% 0 none); /* neutral-700 */
-  --color-soft-foreground: oklch(43.9% 0 none); /* neutral-600 */
-  --color-border: oklch(92.2% 0 none); /* neutral-200 */
-  --color-strong-border: oklch(87% 0 none); /* neutral-300 */
-  --color-soft-border: oklch(97% 0 none); /* neutral-100 */
-  --color-stronger-border: oklch(70.8% 0 none); /* neutral-400 */
-  --color-placeholder-foreground: oklch(55.6% 0 none); /* neutral-500 */
-  --color-input: oklch(87% 0 none); /* neutral-300 */
-  --color-ring: oklch(59.6% 0.145 163.225); /* emerald-600 */
-
-  /* Tokens used by the UI primitives copied from care_fe (careui.css, light). */
-  --color-card: #fff; /* white */
-  --color-card-foreground: oklch(14.5% 0 none); /* neutral-950 */
-  --color-popover: #fff; /* white */
-  --color-popover-foreground: oklch(14.5% 0 none); /* neutral-950 */
-  --color-secondary-foreground: oklch(20.5% 0 none); /* neutral-900 */
-  --color-accent: oklch(97% 0 none); /* neutral-100 */
-  --color-accent-foreground: oklch(20.5% 0 none); /* neutral-900 */
-  --color-destructive: oklch(57.7% 0.245 27.325); /* red-600 */
-  --color-destructive-foreground: oklch(97.1% 0.013 17.38); /* red-50 */
-
-  /* care_fe's primary palette is Tailwind's emerald; `primary` itself is 800. */
-  --color-primary: oklch(43.2% 0.095 166.913); /* emerald-800 */
-  --color-primary-foreground: oklch(97.9% 0.021 166.113); /* emerald-50 */
-  --color-primary-50: oklch(97.9% 0.021 166.113);
-  --color-primary-100: oklch(95% 0.052 163.051);
-  --color-primary-200: oklch(90.5% 0.093 164.15);
-  --color-primary-300: oklch(84.5% 0.143 164.978);
-  --color-primary-400: oklch(76.5% 0.177 163.223);
-  --color-primary-500: oklch(69.6% 0.17 162.48);
-  --color-primary-600: oklch(59.6% 0.145 163.225);
-  --color-primary-700: oklch(50.8% 0.118 165.612);
-  --color-primary-800: oklch(43.2% 0.095 166.913);
-  --color-primary-900: oklch(37.8% 0.077 168.94);
-  --color-primary-950: oklch(26.2% 0.051 172.552);
-
-  /* care_fe maps `secondary` to Tailwind's neutral grays (replacing the plugin's
-     older purple-gray palette in tailwind.config.js). */
-  --color-secondary: oklch(97% 0 none); /* neutral-100 */
-  --color-secondary-50: oklch(98.5% 0 none);
-  --color-secondary-100: oklch(97% 0 none);
-  --color-secondary-200: oklch(92.2% 0 none);
-  --color-secondary-300: oklch(87% 0 none);
-  --color-secondary-400: oklch(70.8% 0 none);
-  --color-secondary-500: oklch(55.6% 0 none);
-  --color-secondary-600: oklch(43.9% 0 none);
-  --color-secondary-700: oklch(37.1% 0 none);
-  --color-secondary-800: oklch(26.9% 0 none);
-  --color-secondary-900: oklch(20.5% 0 none);
-  --color-secondary-950: oklch(14.5% 0 none);
-
-  --color-disabled-foreground: oklch(87% 0 none); /* neutral-300 */
-  --color-inverse-foreground: #fff; /* white */
-  --color-inverse-border: #fff; /* white */
-}
 
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
