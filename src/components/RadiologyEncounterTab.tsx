@@ -222,7 +222,11 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
               <ShieldAlert className="size-8 text-placeholder-foreground" />
             }
             title={t("radiology_no_permission")}
-            description={t("radiology_upload_only_description")}
+            description={t(
+              canUploadDicom
+                ? "radiology_upload_only_description"
+                : "radiology_no_permission_description",
+            )}
           />
         </>
       ) : (
