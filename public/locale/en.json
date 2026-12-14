@@ -95,6 +95,7 @@
   "radiology_no_permission_description": "Contact your administrator to grant you access.",
   "radiology_permission_check_failed": "Could not verify your radiology permissions",
   "radiology_upload_only_description": "You can upload studies, but you can't view them. Contact your administrator to grant you access.",
+  "radiology_upload_not_allowed_for_encounter_status": "Uploads aren't allowed for this encounter's status. Contact your administrator for view access.",
   "radiology_archived_on": "Archived On",
   "radiology_archived_by": "Archived By",
   "radiology_archived_reason": "Archived reason",
