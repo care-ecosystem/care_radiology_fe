@@ -76,9 +76,11 @@ export const ServiceRequestView: FC<SRProps> = ({
 
   useEffect(() => {
     if (studiesLoadFailed) {
-      toast.error(t("radiology_failed_to_load_studies"));
+      toast.error(t("radiology_failed_to_load_studies"), {
+        id: `radiology-studies-load-failed-${serviceRequestId}`,
+      });
     }
-  }, [studiesLoadFailed, t]);
+  }, [studiesLoadFailed, serviceRequestId, t]);
 
   const hasDiagnosticReports =
     (serviceRequestDetail?.diagnostic_reports?.length ?? 0) > 0;
@@ -117,6 +119,7 @@ export const ServiceRequestView: FC<SRProps> = ({
         permissionError
           ? permissionError.message || t("radiology_permission_check_failed")
           : t("radiology_no_permission"),
+        { id: "radiology-no-permission" },
       );
     }
   }, [
