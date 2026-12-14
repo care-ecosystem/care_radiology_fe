@@ -227,7 +227,9 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
             description={t(
               canUploadDicom
                 ? "radiology_upload_only_description"
-                : "radiology_no_permission_description",
+                : !isUploadAllowedForEncounterStatus
+                  ? "radiology_upload_not_allowed_for_encounter_status"
+                  : "radiology_no_permission_description",
             )}
           />
         </>
