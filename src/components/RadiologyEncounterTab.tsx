@@ -164,6 +164,8 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
   });
 
   const isFiltered = !!searchTerm || archivedFilter !== undefined;
+  const hasVisibleStudies = !isLoading && !!filteredStudies?.length;
+  const hasMultiplePages = totalImagingStudies > IMAGING_STUDIES_PAGE_SIZE;
   const setArchiveFilter = (state?: ArchiveState) =>
     updateQuery({
       is_archived:
@@ -305,19 +307,21 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
             )}
           </FramePanel>
 
-          {totalImagingStudies > 0 && (
+          {(hasVisibleStudies || hasMultiplePages) && (
             <FrameFooter className="flex-row flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">
-                {t("radiology_studies_result_range", {
-                  start: page * IMAGING_STUDIES_PAGE_SIZE + 1,
-                  end: Math.min(
-                    (page + 1) * IMAGING_STUDIES_PAGE_SIZE,
-                    totalImagingStudies,
-                  ),
-                  total: totalImagingStudies,
-                })}
-              </p>
-              {totalImagingStudies > IMAGING_STUDIES_PAGE_SIZE && (
+              {hasVisibleStudies && (
+                <p className="text-xs text-muted-foreground">
+                  {t("radiology_studies_result_range", {
+                    start: page * IMAGING_STUDIES_PAGE_SIZE + 1,
+                    end: Math.min(
+                      (page + 1) * IMAGING_STUDIES_PAGE_SIZE,
+                      totalImagingStudies,
+                    ),
+                    total: totalImagingStudies,
+                  })}
+                </p>
+              )}
+              {hasMultiplePages && (
                 <Pagination
                   data={{ totalCount: totalImagingStudies }}
                   onChange={(nextPage) => setPage(nextPage - 1)}
