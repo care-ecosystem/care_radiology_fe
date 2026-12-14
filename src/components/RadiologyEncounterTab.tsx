@@ -2,7 +2,7 @@ import { FC, useEffect, useState } from "react";
 import { EncounterTabProps } from "@/types/encounterTab";
 import { EncounterStatus } from "@/types/encounter";
 import { useTranslation } from "react-i18next";
-import { Plus, ScanLine, SearchIcon } from "lucide-react";
+import { Plus, ScanLine, SearchIcon, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -98,7 +98,7 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
     canReadRadiology,
     canWriteRadiology,
     isLoading: isPermissionLoading,
-    isError: isPermissionError,
+    error: permissionError,
   } = useRadiologyPermissions(facilityId);
   const encounterStudiesQueryKey = encounterImagingStudiesQueryKey(
     patient.id,
@@ -141,16 +141,13 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
     canWriteRadiology && encounter.status !== EncounterStatus.completed;
 
   useEffect(() => {
-    if (hasRadiologyAccess || isPermissionLoading) return;
-    if (isPermissionError) {
+    if (permissionError && !hasRadiologyAccess) {
       toastOncePerVisit(
         "permission_check_failed",
-        t("radiology_permission_check_failed"),
+        permissionError.message || t("radiology_permission_check_failed"),
       );
-    } else {
-      toastOncePerVisit("no_permission", t("radiology_no_permission"));
     }
-  }, [isPermissionLoading, isPermissionError, hasRadiologyAccess, t]);
+  }, [permissionError, hasRadiologyAccess, t]);
 
   useEffect(() => {
     if (isError) {
@@ -174,15 +171,15 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
       page: undefined,
     });
 
-  if (isPermissionLoading) return null;
-
-  if (!hasRadiologyAccess && isPermissionError) {
+  if (isPermissionLoading) {
     return (
-      <EmptyState
-        className="h-full min-h-96"
-        title={t("radiology_permission_check_failed_title")}
-        description={t("radiology_permission_check_failed_description")}
-      />
+      <div
+        role="status"
+        aria-label={t("radiology_please_wait")}
+        className="py-4"
+      >
+        <Skeleton className="h-64 w-full" />
+      </div>
     );
   }
 
@@ -190,8 +187,9 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
     return (
       <EmptyState
         className="h-full min-h-96"
-        title={t("radiology_no_access_title")}
-        description={t("radiology_no_access_description")}
+        icon={<ShieldAlert className="size-8 text-placeholder-foreground" />}
+        title={t("radiology_no_permission")}
+        description={t("radiology_no_permission_description")}
       />
     );
   }
@@ -220,8 +218,11 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
           )}
           <EmptyState
             className="min-h-64"
-            title={t("radiology_no_access_title")}
-            description={t("radiology_no_access_description")}
+            icon={
+              <ShieldAlert className="size-8 text-placeholder-foreground" />
+            }
+            title={t("radiology_no_permission")}
+            description={t("radiology_upload_only_description")}
           />
         </>
       ) : (
