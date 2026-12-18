@@ -1,4 +1,5 @@
 import { RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,19 +37,16 @@ export default function DicomViewer({
   const {
     canReadRadiology,
     isLoading: isPermissionLoading,
-    isError: isPermissionError,
+    error: permissionError,
   } = useRadiologyPermissions(facilityId);
 
   useEffect(() => {
-    if (canReadRadiology || isPermissionLoading) return;
-    toast.error(
-      t(
-        isPermissionError
-          ? "radiology_permission_check_failed"
-          : "radiology_no_permission",
-      ),
-    );
-  }, [isPermissionLoading, isPermissionError, canReadRadiology, t]);
+    if (permissionError && !canReadRadiology) {
+      toast.error(
+        permissionError.message || t("radiology_permission_check_failed"),
+      );
+    }
+  }, [permissionError, canReadRadiology, t]);
 
   const { data: imagingStudies } = useEncounterImagingStudies(
     patientId,
@@ -155,25 +153,14 @@ export default function DicomViewer({
     (el.requestFullscreen ?? el.webkitRequestFullscreen)?.call(el);
   };
 
-  if (!canReadRadiology && isPermissionError) {
-    return (
-      <div id="dicom-viewer-page">
-        <EmptyState
-          className="flex-1 m-4"
-          title={t("radiology_permission_check_failed_title")}
-          description={t("radiology_permission_check_failed_description")}
-        />
-      </div>
-    );
-  }
-
   if (!isPermissionLoading && !canReadRadiology) {
     return (
       <div id="dicom-viewer-page">
         <EmptyState
           className="flex-1 m-4"
-          title={t("radiology_no_access_title")}
-          description={t("radiology_no_access_description")}
+          icon={<ShieldAlert className="size-8 text-placeholder-foreground" />}
+          title={t("radiology_no_permission")}
+          description={t("radiology_no_permission_description")}
         />
       </div>
     );

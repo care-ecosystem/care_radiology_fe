@@ -45,7 +45,7 @@ export const ServiceRequestView: FC<SRProps> = ({
     canReadRadiology,
     canWriteRadiology,
     isLoading: isPermissionLoading,
-    isError: isPermissionError,
+    error: permissionError,
   } = useRadiologyPermissions(facilityId);
 
   const { data: serviceRequestDetail } = useServiceRequestDetail(
@@ -64,7 +64,7 @@ export const ServiceRequestView: FC<SRProps> = ({
     isSuccess: studiesLoaded,
     isError: studiesLoadFailed,
   } = useRadiologyStudies(
-    isRadiologyRequest ? patientId : undefined,
+    isRadiologyRequest && canReadRadiology ? patientId : undefined,
     serviceRequestId,
   );
 
@@ -76,9 +76,11 @@ export const ServiceRequestView: FC<SRProps> = ({
 
   useEffect(() => {
     if (studiesLoadFailed) {
-      toast.error(t("radiology_failed_to_load_studies"));
+      toast.error(t("radiology_failed_to_load_studies"), {
+        id: `radiology-studies-load-failed-${serviceRequestId}`,
+      });
     }
-  }, [studiesLoadFailed, t]);
+  }, [studiesLoadFailed, serviceRequestId, t]);
 
   const hasDiagnosticReports =
     (serviceRequestDetail?.diagnostic_reports?.length ?? 0) > 0;
@@ -114,16 +116,15 @@ export const ServiceRequestView: FC<SRProps> = ({
   useEffect(() => {
     if (!isPermissionLoading && isRadiologyRequest && !canReadRadiology) {
       toast.error(
-        t(
-          isPermissionError
-            ? "radiology_permission_check_failed"
-            : "radiology_no_permission",
-        ),
+        permissionError
+          ? permissionError.message || t("radiology_permission_check_failed")
+          : t("radiology_no_permission"),
+        { id: "radiology-no-permission" },
       );
     }
   }, [
     isPermissionLoading,
-    isPermissionError,
+    permissionError,
     isRadiologyRequest,
     canReadRadiology,
     t,
