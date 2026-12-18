@@ -20,7 +20,7 @@ export const EncounterDicomUploadDialog: FC<Props> = ({
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent
-        className="max-w-[calc(100%-2rem)] sm:max-w-4xl max-h-[90vh] flex flex-col overflow-hidden gap-0 p-0"
+        className="max-w-[calc(100%-2rem)] sm:max-w-2xl max-h-[90vh] flex flex-col overflow-hidden gap-0 p-0"
         showCloseButton={false}
         aria-describedby={undefined}
       >
@@ -29,6 +29,7 @@ export const EncounterDicomUploadDialog: FC<Props> = ({
           encounterId={encounterId}
           onClose={onClose}
           onUploadSuccess={onUploadSuccess}
+          bordered={false}
         />
       </DialogContent>
     </Dialog>

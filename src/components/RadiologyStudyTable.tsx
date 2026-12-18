@@ -57,13 +57,12 @@ const ROW_ICON_BUTTON_CLASS =
   "size-9 rounded-[min(var(--radius-md),10px)] text-foreground hover:bg-muted-background hover:text-foreground focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-expanded:bg-muted aria-expanded:text-foreground";
 
 
-  const FIXED_TABLE_CLASS = "table-fixed min-w-[59rem]";
+  const FIXED_TABLE_CLASS = "table-fixed min-w-[64rem]";
 const COLUMN_WIDTH = {
-  accession: "w-[16%]",
-  date: "w-[16%]",
-  modality: "w-[16%]",
-
-  actions: "w-[22rem]",
+  accession: "w-48",
+  date: "w-36",
+  modality: "w-[18%]",
+  actions: "w-[20.5rem]",
 } as const;
 
 

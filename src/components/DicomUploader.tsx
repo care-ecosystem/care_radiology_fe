@@ -15,7 +15,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { DialogTitle } from "@/components/ui/dialog";
 import { apis } from "@/apis";
 import { APIError } from "@/apis/request";
-import { toast } from "@/lib/utils";
+import { cn, toast } from "@/lib/utils";
 import { PLUGIN_SLUG } from "@/constants";
 
 type FileStatus =
@@ -86,6 +86,7 @@ export default function DicomUploader({
   accessionNumber,
   onClose,
   onUploadSuccess,
+  bordered = true,
 }: {
   patientId: string;
   encounterId: string;
@@ -93,6 +94,7 @@ export default function DicomUploader({
   accessionNumber?: string | null;
   onClose: () => void;
   onUploadSuccess?: () => void;
+  bordered?: boolean;
 }) {
   const [files, setFiles] = useState<DicomFile[]>([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -290,7 +292,12 @@ export default function DicomUploader({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <Card className="flex min-h-0 flex-1 flex-col shadow-sm border border-gray-200 bg-white">
+      <Card
+        className={cn(
+          "flex min-h-0 flex-1 flex-col bg-white",
+          bordered ? "shadow-sm border border-gray-200" : "border-0 shadow-none",
+        )}
+      >
         <CardHeader className="flex shrink-0 flex-col items-stretch gap-3 space-y-0 p-4 pb-3 sm:flex-row sm:items-center sm:justify-between sm:p-6 sm:pb-4">
           <DialogTitle
             render={<CardTitle />}

@@ -212,8 +212,8 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
         <>
           {canUploadDicom && (
             <div className="mb-4 flex justify-end">
-              <Button variant="primary" onClick={() => setShowUploader(true)}>
-                <Plus className="size-4" />
+              <Button variant="outline" onClick={() => setShowUploader(true)}>
+                <Plus />
                 {t("dicom_upload_data")}
               </Button>
             </div>
@@ -225,7 +225,7 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
           />
         </>
       ) : (
-        <Frame className="min-w-0">
+        <Frame spacing="sm" className="min-w-0">
           <FrameHeader className="flex-row flex-wrap items-center gap-2">
             <InputGroup className="bg-background sm:w-auto sm:max-w-xs sm:flex-1">
               <InputGroupInput
@@ -258,19 +258,15 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
             />
             {canUploadDicom && (
               <div className="ml-auto">
-                <Button
-                  variant="primary"
-                  className="h-12 md:h-10"
-                  onClick={() => setShowUploader(true)}
-                >
-                  <Plus className="size-4" />
+                <Button variant="outline" onClick={() => setShowUploader(true)}>
+                  <Plus />
                   {t("dicom_upload_data")}
                 </Button>
               </div>
             )}
           </FrameHeader>
 
-          <FramePanel className="min-w-0 overflow-hidden p-0">
+          <FramePanel className="min-w-0 overflow-hidden p-0 **:data-[slot=table-container]:rounded-none **:data-[slot=table-container]:border-0">
             {isLoading ? (
               <div className="space-y-2 p-3" role="status">
                 {Array.from({ length: 5 }, (_, index) => (
@@ -280,7 +276,7 @@ export const RadiologyEncounterTab: FC<EncounterTabProps> = ({
             ) : !filteredStudies?.length ? (
               <Empty className="p-6 sm:p-10">
                 <EmptyHeader>
-                  <EmptyMedia>
+                  <EmptyMedia variant="icon">
                     <ScanLine />
                   </EmptyMedia>
                   <EmptyTitle>{t("dicom_no_studies_found")}</EmptyTitle>
