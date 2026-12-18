@@ -191,7 +191,7 @@ export default function DicomViewer({
       {!isPseudoFullscreen && (
         <div className="flex flex-col items-stretch gap-2 px-4 py-3 border-b border-gray-200 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-xl font-semibold text-gray-800 break-words">
+            <span className="text-xl font-semibold text-gray-800 wrap-break-word">
               {serviceRequestName
                 ? `${t("dicom_study_viewer")} (${serviceRequestName})`
                 : t("dicom_study_viewer")}
@@ -210,7 +210,7 @@ export default function DicomViewer({
                 className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-gray-500"
               >
                 {row.map(({ label, value }) => (
-                  <span key={label} className="break-words">
+                  <span key={label} className="wrap-break-word">
                     {label}:{" "}
                     <span className="font-medium text-gray-700">{value}</span>
                   </span>

@@ -105,7 +105,7 @@ function TooltipContent({
             {...props}
           >
             {children}
-            <TooltipPrimitive.Arrow className="bg-foreground fill-foreground z-50 size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px] data-[side=bottom]:top-1 data-[side=inline-end]:top-1/2! data-[side=inline-end]:-left-1 data-[side=inline-end]:-translate-y-1/2 data-[side=inline-start]:top-1/2! data-[side=inline-start]:-right-1 data-[side=inline-start]:-translate-y-1/2 data-[side=left]:top-1/2! data-[side=left]:-right-1 data-[side=left]:-translate-y-1/2 data-[side=right]:top-1/2! data-[side=right]:-left-1 data-[side=right]:-translate-y-1/2 data-[side=top]:-bottom-2.5" />
+            <TooltipPrimitive.Arrow className="bg-foreground fill-foreground z-50 size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-xs data-[side=bottom]:top-1 data-[side=inline-end]:top-1/2! data-[side=inline-end]:-left-1 data-[side=inline-end]:-translate-y-1/2 data-[side=inline-start]:top-1/2! data-[side=inline-start]:-right-1 data-[side=inline-start]:-translate-y-1/2 data-[side=left]:top-1/2! data-[side=left]:-right-1 data-[side=left]:-translate-y-1/2 data-[side=right]:top-1/2! data-[side=right]:-left-1 data-[side=right]:-translate-y-1/2 data-[side=top]:-bottom-2.5" />
           </TooltipPrimitive.Popup>
         </TooltipPrimitive.Positioner>
       </div>
@@ -113,8 +113,37 @@ function TooltipContent({
   );
 }
 
+function TooltipComponent({
+  children,
+  content,
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof TooltipContent>, "content"> & {
+  content: React.ReactNode;
+}) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <Tooltip open={open} onOpenChange={setOpen} delayDuration={0}>
+      <TooltipTrigger
+        asChild
+        closeOnClick={false}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent
+        className={cn("whitespace-pre-line", className)}
+        {...props}
+      >
+        {content}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 export {
   Tooltip,
+  TooltipComponent,
   TooltipContent,
   TooltipTrigger,
 };

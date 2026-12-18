@@ -35,11 +35,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { TooltipComponent } from "@/components/ui/tooltip";
 import { apis } from "@/apis";
 import { cn, toast } from "@/lib/utils";
 import { formatName } from "@/utils/auditUtils";
@@ -192,7 +188,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
             <dt className="text-sm font-semibold text-destructive">
               {t("radiology_archived_on")}
             </dt>
-            <dd className="break-words text-foreground">
+            <dd className="wrap-break-word text-foreground">
               {(study.archived_datetime
                 ? format(study.archived_datetime, "dd MMM yyyy, hh:mm a")
                 : null) || "—"}
@@ -202,7 +198,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
             <dt className="text-sm font-semibold text-destructive">
               {t("radiology_archived_by")}
             </dt>
-            <dd className="break-words text-foreground">
+            <dd className="wrap-break-word text-foreground">
               {formatUserName(study.archived_by)}
             </dd>
           </div>
@@ -211,7 +207,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
           <dt className="text-sm font-semibold text-destructive">
             {t("radiology_archive_reason")}
           </dt>
-          <dd className="break-words text-foreground">
+          <dd className="wrap-break-word text-foreground">
             {study.archive_reason || "—"}
           </dd>
         </div>
@@ -223,7 +219,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
     <div className="space-y-1.5 text-left whitespace-normal">
       <div>
         <p className="text-xs opacity-70">{t("radiology_archived_reason")}</p>
-        <p className="break-words">{study.archive_reason || "—"}</p>
+        <p className="wrap-break-word">{study.archive_reason || "—"}</p>
       </div>
       {(study.archived_by || study.archived_datetime) && (
         <p className="text-xs opacity-70">
@@ -339,70 +335,82 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                     study.is_archived && "bg-muted/30",
                   )}
                 >
-                  <TableCell className="py-3 pl-4">
+                  <TableCell
+                    className={cn(
+                      "py-3 pl-4",
+                      compact && "w-full max-w-0",
+                    )}
+                  >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className={cn(
-                          "truncate font-medium",
-                          study.is_archived
-                            ? "text-muted-foreground"
-                            : "text-foreground",
-                        )}
-                        title={studyName}
+                      <TooltipComponent
+                        content={studyName}
+                        className="wrap-break-word"
                       >
-                        {studyName}
-                      </span>
+                        <span
+                          className={cn(
+                            "truncate font-medium",
+                            study.is_archived
+                              ? "text-muted-foreground"
+                              : "text-foreground",
+                          )}
+                        >
+                          {studyName}
+                        </span>
+                      </TooltipComponent>
                       {study.is_archived && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button
-                              type="button"
-                              className="inline-flex shrink-0 cursor-help items-center gap-1 rounded-sm border border-strong-border bg-muted-background px-2 py-px text-xs leading-4 font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                            >
-                              {t("radiology_archived")}
-                              <Info className="size-3" />
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent className="max-w-xs">
-                            {renderArchiveTooltip(study)}
-                          </TooltipContent>
-                        </Tooltip>
+                        <TooltipComponent
+                          content={renderArchiveTooltip(study)}
+                          className="max-w-xs"
+                        >
+                          <button
+                            type="button"
+                            className="inline-flex shrink-0 cursor-help items-center gap-1 rounded-sm border border-strong-border bg-muted-background px-2 py-px text-xs leading-4 font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          >
+                            {t("radiology_archived")}
+                            <Info className="size-3" />
+                          </button>
+                        </TooltipComponent>
                       )}
                     </div>
                   </TableCell>
                   <TableCell
                     className={cn("px-4 text-muted-foreground", cellText, noWrap)}
-                    title={study.accession_number || undefined}
                   >
-                    {study.accession_number || "—"}
+                    {study.accession_number ? (
+                      <TooltipComponent
+                        content={study.accession_number}
+                        className="wrap-break-word"
+                      >
+                        <span>{study.accession_number}</span>
+                      </TooltipComponent>
+                    ) : (
+                      "—"
+                    )}
                   </TableCell>
                   <TableCell className="px-4 text-muted-foreground">
                     <div className={cellText}>
                       {(study.study_modalities as string[])?.join(", ") || "—"}
                     </div>
                     {study.service_request?.title && (
-                      <div
-                        className={cn("text-xs", cellText)}
-                        title={study.service_request.title}
+                      <TooltipComponent
+                        content={study.service_request.title}
+                        className="wrap-break-word"
                       >
-                        {study.service_request.title}
-                      </div>
+                        <div className={cn("text-xs", cellText)}>
+                          {study.service_request.title}
+                        </div>
+                      </TooltipComponent>
                     )}
                   </TableCell>
                   <TableCell
                     className={cn("px-4 text-muted-foreground", cellText, noWrap)}
                   >
                     {study.study_date ? (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span>
-                            {format(study.study_date, "dd MMM yyyy")}
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          {format(study.study_date, "dd MMM yyyy, hh:mm a")}
-                        </TooltipContent>
-                      </Tooltip>
+                      <TooltipComponent
+                        content={format(study.study_date, "dd MMM yyyy, hh:mm a")}
+                      >
+                        <span>{format(study.study_date, "dd MMM yyyy")}</span>
+                      </TooltipComponent>
                     ) : (
                       "—"
                     )}
@@ -592,7 +600,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                 <div className="my-1 mr-3 rounded-full bg-destructive/10 px-5 py-4 text-center">
                   <TriangleAlert
                     aria-hidden="true"
-                    className="size-[1.125rem] text-destructive"
+                    className="size-4.5 text-destructive"
                   />
                 </div>
                 <div className="text-sm">
