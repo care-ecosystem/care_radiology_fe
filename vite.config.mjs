@@ -66,6 +66,14 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
+      "use-sync-external-store/shim/with-selector": path.resolve(
+        import.meta.dirname,
+        "./src/lib/shims/use-sync-external-store.ts",
+      ),
+      "use-sync-external-store/shim": path.resolve(
+        import.meta.dirname,
+        "./src/lib/shims/use-sync-external-store.ts",
+      ),
     },
   },
   envPrefix: "REACT_",
