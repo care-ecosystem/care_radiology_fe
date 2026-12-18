@@ -280,7 +280,9 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
           <TableHeader>
             <TableRow className={cn(TABLE_ROW_CLASS, "hover:bg-transparent")}>
               <TableHead className={cn(TABLE_HEAD_CLASS, "pl-4")}>
-                {t("radiology_study_name")}
+                <div className={cn(compact && "min-w-56")}>
+                  {t("radiology_study_name")}
+                </div>
               </TableHead>
               <TableHead
                 className={cn(
