@@ -476,9 +476,7 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                             {canArchive &&
                               patientId &&
                               !study.is_archived &&
-                              study.service_request
-                                ?.diagnostic_report_status !==
-                                DiagnosticReportStatus.final && (
+                              !study.service_request?.diagnostic_report_id && (
                                 <>
                                   <DropdownMenuSeparator className="bg-border" />
                                   <DropdownMenuItem
