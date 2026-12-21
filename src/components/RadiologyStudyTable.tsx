@@ -508,47 +508,49 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
         onOpenChange={(open) => !open && setSelectedStudy(null)}
       >
         <DialogContent
-          className="max-w-[calc(100%-2rem)] sm:max-w-lg"
+          className="max-w-[calc(100%-2rem)] grid-cols-1 sm:max-w-lg"
           aria-describedby={undefined}
         >
           <DialogHeader>
-            <DialogTitle>{selectedStudy?.study_description || "—"}</DialogTitle>
+            <DialogTitle className="leading-snug wrap-anywhere">
+              {selectedStudy?.study_description || "—"}
+            </DialogTitle>
           </DialogHeader>
           {selectedStudy && (
             <>
 
               <div className="grid grid-cols-2 gap-x-8 gap-y-6 mb-4">
-                <div className="flex flex-col items-start gap-1">
+                <div className="flex min-w-0 flex-col items-start gap-1">
                   <span className="text-sm font-semibold text-muted-foreground">
                     {t("radiology_study_date")}
                   </span>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-sm text-muted-foreground wrap-anywhere">
                     {(selectedStudy.study_date
                       ? format(selectedStudy.study_date, "dd MMM yyyy")
                       : null) || "—"}
                   </span>
                 </div>
-                <div className="flex flex-col items-start gap-1">
+                <div className="flex min-w-0 flex-col items-start gap-1">
                   <span className="text-sm font-semibold text-muted-foreground">
                     {t("radiology_study_modality")}
                   </span>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-sm text-muted-foreground wrap-anywhere">
                     {selectedModalities}
                   </span>
                 </div>
-                <div className="flex flex-col items-start gap-1">
+                <div className="flex min-w-0 flex-col items-start gap-1">
                   <span className="text-sm font-semibold text-muted-foreground">
                     {t("radiology_created_by")}
                   </span>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-sm text-muted-foreground wrap-anywhere">
                     {formatUserName(selectedStudy.created_by)}
                   </span>
                 </div>
-                <div className="flex flex-col items-start gap-1">
+                <div className="flex min-w-0 flex-col items-start gap-1">
                   <span className="text-sm font-semibold text-muted-foreground">
                     {t("radiology_updated_by")}
                   </span>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-sm text-muted-foreground wrap-anywhere">
                     {formatUserName(selectedStudy.updated_by)}
                   </span>
                 </div>
@@ -568,10 +570,10 @@ export const RadiologyStudyTable: FC<RadiologyStudyTableProps> = ({
                         key={series.series_uid}
                         className="flex justify-between gap-4 text-sm text-foreground py-1"
                       >
-                        <span>
+                        <span className="min-w-0 wrap-anywhere">
                           {formatSeriesValue(series.series_description)}
                         </span>
-                        <span>
+                        <span className="shrink-0">
                           {formatSeriesValue(series.series_instance_count)}
                         </span>
                       </div>
