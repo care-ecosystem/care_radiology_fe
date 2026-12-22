@@ -335,8 +335,6 @@ export function DiagnosticReportResultsTableOverride({
                 />
               ) : (
                 <Accordion
-                  type="single"
-                  collapsible
                   className="rounded-lg border border-gray-200 bg-white"
                 >
                   <AccordionItem value="studies" className="border-b-0">
@@ -348,6 +346,7 @@ export function DiagnosticReportResultsTableOverride({
                         studies={studies}
                         patientId={patientId}
                         hideViewReport
+                        compact
                       />
                     </AccordionContent>
                   </AccordionItem>
@@ -425,7 +424,7 @@ export function DiagnosticReportResultsTableOverride({
       >
         <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-4xl max-h-[80vh] flex flex-col overflow-hidden">
           <DialogHeader>
-            <DialogTitle className="break-words">
+            <DialogTitle className="wrap-break-word">
               {t("radiology_save_as_observation_template")}
               {serviceRequestDetail?.title &&
                 ` (${serviceRequestDetail.title})`}

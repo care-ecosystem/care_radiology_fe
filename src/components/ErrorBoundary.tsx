@@ -35,7 +35,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="w-full px-6 py-6 max-w-5xl mx-auto">
           <div className="rounded-lg border border-red-200 bg-red-50 p-6">
             <div className="flex items-start gap-3">
-              <div className="flex-shrink-0">
+              <div className="shrink-0">
                 <svg
                   className="h-6 w-6 text-red-600"
                   fill="none"
