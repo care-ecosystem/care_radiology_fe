@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronsUpDown, Loader2Icon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -60,11 +60,16 @@ export function ComboBox({
 
   const selected = options.find((option) => option.value === value);
 
+  const closeMenu = useCallback(() => {
+    setOpen(false);
+    setLocalSearch("");
+    if (searchValue) onSearchChange?.("");
+  }, [searchValue, onSearchChange]);
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: MouseEvent | TouchEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
-        setOpen(false);
+        closeMenu();
       }
     };
     document.addEventListener("mousedown", onPointerDown);
@@ -73,7 +78,7 @@ export function ComboBox({
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("touchstart", onPointerDown);
     };
-  }, [open]);
+  }, [open, closeMenu]);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -92,9 +97,9 @@ export function ComboBox({
         aria-expanded={open}
         aria-controls={listboxId}
         disabled={disabled}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => (open ? closeMenu() : setOpen(true))}
         onKeyDown={(event) => {
-          if (event.key === "Escape") setOpen(false);
+          if (event.key === "Escape") closeMenu();
         }}
         className="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-3 py-1 text-sm shadow-xs transition-colors focus-visible:border-primary-500 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
@@ -122,7 +127,7 @@ export function ComboBox({
                   : setLocalSearch(event.target.value)
               }
               onKeyDown={(event) => {
-                if (event.key === "Escape") setOpen(false);
+                if (event.key === "Escape") closeMenu();
               }}
             />
           </div>
@@ -151,8 +156,7 @@ export function ComboBox({
                     aria-selected={option.value === value}
                     onClick={() => {
                       onSelect(option.value);
-                      setOpen(false);
-                      if (!isServerSearch) setLocalSearch("");
+                      closeMenu();
                     }}
                     className={cn(
                       "flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm transition-colors hover:bg-gray-100 focus:bg-gray-100 focus-visible:outline-hidden",

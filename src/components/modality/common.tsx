@@ -49,10 +49,10 @@ export type DeviceShowPageCardProps = {
 
 type WithAssignmentStatus = { assignment_status?: ModalityAssignmentStatus };
 
-export function withoutAssignmentStatus(
-  metadata: WithAssignmentStatus,
+export function withoutAssignmentStatus<T extends WithAssignmentStatus>(
+  metadata: T,
 ): Record<string, unknown> {
-  const rest: WithAssignmentStatus = { ...metadata };
+  const rest: Record<string, unknown> = { ...metadata };
   delete rest.assignment_status;
   return rest;
 }
@@ -168,12 +168,14 @@ export function SelectField({
   required,
   isEmpty,
   tooltip,
+  htmlFor,
   children,
 }: {
   label: string;
   required?: boolean;
   isEmpty: boolean;
   tooltip?: string;
+  htmlFor?: string;
   children: ReactNode;
 }) {
   const errorId = useId();
@@ -184,6 +186,7 @@ export function SelectField({
   return (
     <div className="relative grid gap-2">
       <FieldLabel
+        htmlFor={htmlFor}
         label={label}
         required={required}
         error={error}

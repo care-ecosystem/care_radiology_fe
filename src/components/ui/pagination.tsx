@@ -1,36 +1,18 @@
-import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-
-const ANGLE_PATHS = {
-  "l-angle-left":
-    "M11.29,12l3.54-3.54a1,1,0,0,0,0-1.41,1,1,0,0,0-1.42,0L9.17,11.29a1,1,0,0,0,0,1.42L13.41,17a1,1,0,0,0,.71.29,1,1,0,0,0,.71-.29,1,1,0,0,0,0-1.41Z",
-  "l-angle-right":
-    "M14.83,11.29,10.59,7.05a1,1,0,0,0-1.42,0,1,1,0,0,0,0,1.41L12.71,12,9.17,15.54a1,1,0,0,0,0,1.41,1,1,0,0,0,.71.29,1,1,0,0,0,.71-.29l4.24-4.24A1,1,0,0,0,14.83,11.29Z",
-  "l-angle-double-left":
-    "M11.46,8.29a1,1,0,0,0-1.42,0l-3,3a1,1,0,0,0,0,1.42l3,3a1,1,0,0,0,1.42,0,1,1,0,0,0,0-1.42L9.16,12l2.3-2.29A1,1,0,0,0,11.46,8.29ZM14.66,12,17,9.71a1,1,0,0,0-1.42-1.42l-3,3a1,1,0,0,0,0,1.42l3,3a1,1,0,0,0,1.42,0,1,1,0,0,0,0-1.42Z",
-  "l-angle-double-right":
-    "M8.46,8.29A1,1,0,1,0,7,9.71L9.34,12,7,14.29a1,1,0,0,0,0,1.42,1,1,0,0,0,1.42,0l3-3a1,1,0,0,0,0-1.42Zm8.5,3-3-3a1,1,0,0,0-1.42,1.42L14.84,12l-2.3,2.29a1,1,0,0,0,0,1.42,1,1,0,0,0,1.42,0l3-3A1,1,0,0,0,17,11.29Z",
-} as const;
-
-function CareIcon({
-  icon,
-  className,
-}: {
-  icon: keyof typeof ANGLE_PATHS;
-  className?: string;
-}) {
-  return (
-    <svg
-      className={`care-${icon} care-svg-icon__baseline ${className || ""}`.trim()}
-      role="img"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-    >
-      <path d={ANGLE_PATHS[icon]} fill="currentColor" />
-    </svg>
-  );
-}
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { PLUGIN_SLUG } from "@/constants";
+import { cn } from "@/lib/utils";
 
 interface PaginationProps {
   data: { totalCount: number };
@@ -40,12 +22,6 @@ interface PaginationProps {
   className?: string;
 }
 
-/**
- * Port of care_fe's `components/Common/Pagination`, so this plug's lists page
- * exactly like the host's. Kept deliberately faithful — the only change is the
- * tooltip: care_fe wraps each button in `TooltipComponent`, which needs
- * @radix-ui/react-tooltip; this uses the native `title` instead.
- */
 const Pagination = ({
   className = "mx-auto my-4",
   data,
@@ -53,17 +29,9 @@ const Pagination = ({
   defaultPerPage,
   cPage,
 }: PaginationProps) => {
-  const [rowsPerPage, setRowsPerPage] = useState(3);
-  const [currentPage, setCurrentPage] = useState(1);
-
-  useEffect(() => {
-    if (defaultPerPage) {
-      setRowsPerPage(defaultPerPage);
-    }
-    if (cPage) {
-      setCurrentPage(parseInt(`${cPage}`));
-    }
-  }, [defaultPerPage, cPage]);
+  const { t } = useTranslation(PLUGIN_SLUG);
+  const rowsPerPage = defaultPerPage || 3;
+  const currentPage = cPage || 1;
 
   const getPageNumbers = () => {
     const totalPage = Math.ceil(data.totalCount / rowsPerPage);
@@ -105,80 +73,89 @@ const Pagination = ({
   const totalPage = Math.ceil(totalCount / rowsPerPage);
   const pageNumbers = getPageNumbers();
 
-  const goToPage = (page: number) => {
-    setCurrentPage(page);
-    onChange(page, rowsPerPage);
-    const pageContainer = window.document.getElementById("pages");
-    pageContainer?.scroll({ top: 0, left: 0 });
-  };
+  const goToPage = (page: number) => onChange(page, rowsPerPage);
 
   return (
-    <div className={className}>
-      {/* Mobile view */}
-      <div className="flex flex-1 justify-between sm:hidden">
-        <NavButton
-          id="prev-page"
-          tooltip="Previous"
-          onClick={() => goToPage(currentPage - 1)}
-          disabled={currentPage - 1 <= 0}
-          children={<CareIcon icon="l-angle-left" className="text-lg" />}
-        />
-        <NavButton
-          id="next-page"
-          tooltip="Next"
-          children={<CareIcon icon="l-angle-right" className="text-lg" />}
-          onClick={() => goToPage(currentPage + 1)}
-          disabled={currentPage + 1 > totalPage}
-        />
-      </div>
-
-      {/* Desktop view */}
-      <nav className="relative hidden rounded-lg border border-secondary-300 bg-white sm:inline-flex sm:flex-1 sm:items-center sm:justify-between">
-        <NavButton
-          id="first-page"
-          tooltip="Jump to first page"
-          children={<CareIcon icon="l-angle-double-left" className="text-lg" />}
-          onClick={() => goToPage(1)}
-          disabled={currentPage === 1}
-        />
-        <NavButton
-          id="prev-pages"
-          tooltip="Previous"
-          onClick={() => goToPage(currentPage - 1)}
-          disabled={currentPage - 1 <= 0}
-          children={<CareIcon icon="l-angle-left" className="text-lg" />}
-        />
-
-        {pageNumbers.map((page) => (
+    <nav
+      role="navigation"
+      aria-label={t("radiology_pagination")}
+      className={cn("mx-auto flex w-full justify-center", className)}
+    >
+      <ul className="flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-center">
+        <li className="hidden sm:block">
           <NavButton
-            id={`page-${page}`}
-            key={page}
-            onClick={() => goToPage(page)}
-            selected={currentPage === page}
-            tooltip={`Move to page ${page}`}
+            id="first-page"
+            tooltip={t("radiology_pagination_first_page")}
+            onClick={() => goToPage(1)}
+            disabled={currentPage === 1}
           >
-            {page}
+            <ChevronsLeft />
           </NavButton>
+        </li>
+        <li className="sm:hidden">
+          <NavButton
+            id="prev-page"
+            tooltip={t("radiology_pagination_previous_page")}
+            onClick={() => goToPage(currentPage - 1)}
+            disabled={currentPage <= 1}
+          >
+            <ChevronLeft />
+          </NavButton>
+        </li>
+        <li className="hidden sm:block">
+          <NavButton
+            id="prev-pages"
+            tooltip={t("radiology_pagination_previous_page")}
+            onClick={() => goToPage(currentPage - 1)}
+            disabled={currentPage <= 1}
+          >
+            <ChevronLeft />
+          </NavButton>
+        </li>
+        {pageNumbers.map((page) => (
+          <li key={page} className="hidden sm:block">
+            <NavButton
+              id={`page-${page}`}
+              onClick={() => goToPage(page)}
+              selected={currentPage === page}
+              tooltip={t("radiology_pagination_go_to_page", { page })}
+            >
+              {page}
+            </NavButton>
+          </li>
         ))}
-
-        <NavButton
-          id="next-pages"
-          tooltip="Next"
-          children={<CareIcon icon="l-angle-right" className="text-lg" />}
-          onClick={() => goToPage(currentPage + 1)}
-          disabled={currentPage + 1 > totalPage}
-        />
-        <NavButton
-          id="last-page"
-          tooltip="Jump to last page"
-          children={
-            <CareIcon icon="l-angle-double-right" className="text-lg" />
-          }
-          onClick={() => goToPage(totalPage)}
-          disabled={totalPage === 0 || currentPage === totalPage}
-        />
-      </nav>
-    </div>
+        <li className="sm:hidden">
+          <NavButton
+            id="next-page"
+            tooltip={t("radiology_pagination_next_page")}
+            onClick={() => goToPage(currentPage + 1)}
+            disabled={currentPage >= totalPage}
+          >
+            <ChevronRight />
+          </NavButton>
+        </li>
+        <li className="hidden sm:block">
+          <NavButton
+            id="next-pages"
+            tooltip={t("radiology_pagination_next_page")}
+            onClick={() => goToPage(currentPage + 1)}
+            disabled={currentPage >= totalPage}
+          >
+            <ChevronRight />
+          </NavButton>
+        </li>
+        <li className="hidden sm:block">
+          <NavButton
+            id="last-page"
+            tooltip={t("radiology_pagination_last_page")}
+            onClick={() => goToPage(totalPage)}
+            disabled={currentPage === totalPage}
+          >
+            <ChevronsRight />
+          </NavButton>
+        </li>
+      </ul>
+    </nav>
   );
 };
 
@@ -195,16 +172,29 @@ interface NavButtonProps {
 
 const NavButton = (props: NavButtonProps) => {
   return (
-    <Button
-      id={props.id}
-      title={props.tooltip}
-      aria-label={props.tooltip}
-      disabled={props.disabled}
-      onClick={props.onClick}
-      variant={props.selected ? "primary" : "secondary"}
-      className="rounded-none text-sm font-bold"
-    >
-      {props.children}
-    </Button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          id={props.id}
+          disabled={props.disabled}
+          onClick={props.onClick}
+          aria-label={props.tooltip}
+          aria-current={props.selected ? "page" : undefined}
+          data-active={props.selected || undefined}
+          className={cn(
+            "inline-flex size-12 shrink-0 items-center justify-center rounded-[min(var(--radius-md),10px)] border border-transparent bg-clip-padding text-sm font-semibold tracking-wide whitespace-nowrap text-foreground transition select-none outline-0 md:size-10",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
+            "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+            props.selected
+              ? "border-stronger-border bg-background shadow-xs hover:bg-muted active:bg-muted/80 dark:border-input dark:bg-input/30 dark:hover:bg-input/50"
+              : "hover:bg-muted-background active:bg-muted dark:hover:bg-muted",
+          )}
+        >
+          {props.children}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{props.tooltip}</TooltipContent>
+    </Tooltip>
   );
 };

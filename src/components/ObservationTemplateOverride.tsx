@@ -28,17 +28,10 @@ import {
   PLUGIN_SLUG,
   SERVICE_REQUEST_OVERRIDE_CATEGORY,
 } from "@/constants";
-import { ClipboardList, Pencil, Plus, ChevronDown, ChevronRight } from "lucide-react";
-import { decodeFieldValue, encodeFieldValue } from "@/utils/templateFieldValue";
-import {
-  buildTemplateFields,
-  displayForCode,
-} from "@/utils/observationTemplateFields";
-import {
-  ObservationDefinition,
-  DiagnosticReport,
-} from "@/types/diagnosticReports";
-import { ObservationTemplateField } from "@/types/observationTemplate";
+import { ClipboardList, Pencil } from "lucide-react";
+import { decodeFieldValue } from "@/utils/templateFieldValue";
+import { displayForCode } from "@/utils/observationTemplateFields";
+import { ObservationDefinition } from "@/types/diagnosticReports";
 
 interface Props {
   observationDefinitions: ObservationDefinition[];
@@ -97,13 +90,6 @@ export default function ObservationTemplateOverride({
   const [isEditingTemplate, setIsEditingTemplate] = useState(false);
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
-
-  const [saveTemplateFor, setSaveTemplateFor] =
-    useState<ObservationDefinition | null>(null);
-  const [saveTitle, setSaveTitle] = useState("");
-  const [saveDescription, setSaveDescription] = useState("");
-  const [saveFields, setSaveFields] = useState<ObservationTemplateField[]>([]);
-  const [showTemplateFields, setShowTemplateFields] = useState(false);
 
   const selectionTokenRef = useRef(0);
   const bumpSelectionToken = () => {
@@ -211,122 +197,10 @@ export default function ObservationTemplateOverride({
     },
   });
 
-  const createTemplateMutation = useMutation({
-    mutationFn: apis.observationTemplate.create,
-    onSuccess: (_, vars) => {
-      queryClient.invalidateQueries({
-        queryKey: templatesQueryKey(vars.observation_definition),
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["radiologyObservationTemplates"],
-      });
-      toast.success(t("radiology_template_saved_successfully!"));
-      setSaveTemplateFor(null);
-    },
-    onError: (err) => {
-      console.error("Failed to save observation template", err);
-      toast.error(
-        err instanceof APIError
-          ? err.message
-          : t("radiology_failed_to_save_template"),
-      );
-    },
-  });
-
   if (!facilityId || !observationDefinitions?.length) return null;
   if (serviceRequestDetail?.category !== SERVICE_REQUEST_OVERRIDE_CATEGORY) {
     return null;
   }
-
-  const hasDiagnosticReports =
-    (serviceRequestDetail?.diagnostic_reports?.length ?? 0) > 0;
-
-  const activityDefinitionId = serviceRequestDetail?.activity_definition?.id;
-
-  const openSaveTemplate = async (definition: ObservationDefinition) => {
-    if (!facilityId || !serviceRequestId || !definition.id) {
-      toast.error(t("radiology_no_diagnostic_report_to_save"));
-      return;
-    }
-    if (!activityDefinitionId) {
-      toast.error(t("radiology_no_activity_definition_for_service_request"));
-      return;
-    }
-
-    try {
-      // Check if service request has diagnostic reports
-      const diagnosticReports = serviceRequestDetail?.diagnostic_reports;
-
-      if (!diagnosticReports || diagnosticReports.length === 0) {
-        toast.error(t("radiology_no_diagnostic_report_to_save"));
-        return;
-      }
-
-      // Find the latest diagnostic report
-      const latestReport = diagnosticReports[0];
-
-      // Get patient ID from service request
-      const patientId = serviceRequestDetail?.encounter?.patient?.id;
-      if (!patientId) {
-        toast.error(t("radiology_no_diagnostic_report_to_save"));
-        return;
-      }
-
-      // Fetch full diagnostic report with observations using patient endpoint
-      const fullReport: DiagnosticReport = await apis.diagnosticReport.retrieve(
-        patientId,
-        latestReport.id,
-      );
-
-
-      // Find observation for this definition
-      const observation = fullReport.observations?.find(
-        (obs) => obs.observation_definition?.id === definition.id,
-      );
-
-      if (!observation) {
-        console.error(
-          "No matching observation found for definition ID:",
-          definition.id,
-        );
-        toast.error(t("radiology_no_observation_found_in_report"));
-        return;
-      }
-
-      setSaveTemplateFor(definition);
-      setSaveTitle("");
-      setSaveDescription("");
-      setSaveFields(buildTemplateFields(definition, observation));
-      setShowTemplateFields(false);
-    } catch (error) {
-      console.error("Failed to fetch diagnostic report", error);
-      toast.error(
-        error instanceof APIError
-          ? error.message
-          : t("radiology_failed_to_fetch_diagnostic_report"),
-      );
-    }
-  };
-
-  const saveTemplate = () => {
-    if (!saveTemplateFor?.id || !facilityId) return;
-    if (!saveTitle.trim()) {
-      toast.warning(t("radiology_please_enter_template_title"));
-      return;
-    }
-    if (!activityDefinitionId) {
-      toast.error(t("radiology_no_activity_definition_for_service_request"));
-      return;
-    }
-    createTemplateMutation.mutate({
-      facility: facilityId,
-      observation_definition: saveTemplateFor.id,
-      activity_definition: activityDefinitionId,
-      title: saveTitle.trim(),
-      description: saveDescription.trim() || undefined,
-      fields: saveFields,
-    });
-  };
 
   const openUseTemplate = (definition: ObservationDefinition) => {
     bumpSelectionToken();
@@ -446,19 +320,6 @@ export default function ObservationTemplateOverride({
                         <ClipboardList className="size-4" />
                         {t("radiology_use_template")}
                       </Button>
-                      {hasDiagnosticReports && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={disabled}
-                          className="flex-1 sm:flex-none"
-                          onClick={() => openSaveTemplate(definition)}
-                        >
-                          <Plus className="size-4" />
-                          {t("radiology_save_as_observation_template")}
-                        </Button>
-                      )}
                     </div>
                   </div>
                 );
@@ -723,123 +584,6 @@ export default function ObservationTemplateOverride({
         </DialogContent>
       </Dialog>
 
-      <Dialog
-        open={!!saveTemplateFor}
-        onOpenChange={(open) => !open && setSaveTemplateFor(null)}
-      >
-        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-4xl max-h-[80vh] flex flex-col overflow-hidden">
-          <DialogHeader>
-            <DialogTitle className="break-words">
-              {t("radiology_save_as_observation_template")}
-              {serviceRequestDetail?.title &&
-                ` (${serviceRequestDetail.title})`}
-            </DialogTitle>
-            <DialogDescription>
-              {saveTemplateFor?.title || saveTemplateFor?.code?.display}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex-1 min-h-0 overflow-y-auto space-y-4 py-1 px-1.5">
-            <div className="space-y-2">
-              <Label htmlFor="save-template-name">
-                {t("radiology_name")} <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="save-template-name"
-                placeholder={t("radiology_enter_name")}
-                value={saveTitle}
-                onChange={(e) => setSaveTitle(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="save-template-description">
-                {t("radiology_description")}
-              </Label>
-              <Input
-                id="save-template-description"
-                placeholder={t("radiology_description")}
-                value={saveDescription}
-                onChange={(e) => setSaveDescription(e.target.value)}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => setShowTemplateFields(!showTemplateFields)}
-                className="flex items-center gap-2 w-full text-left text-sm font-medium text-gray-900 hover:text-gray-700 transition-colors"
-              >
-                {showTemplateFields ? (
-                  <ChevronDown className="size-4" />
-                ) : (
-                  <ChevronRight className="size-4" />
-                )}
-                {t("radiology_template_fields")} ({saveFields.length})
-              </button>
-
-              {showTemplateFields && (
-                <div className="space-y-3 pt-2">
-                  {saveFields.map((field, index) => {
-                    const { value, unit } = decodeFieldValue(field.value);
-                    return (
-                      <div
-                        key={field.code}
-                        className="rounded-md bg-gray-50 p-3 space-y-2"
-                      >
-                        <Label
-                          htmlFor={`save-field-${field.code}`}
-                          className="text-sm font-medium text-gray-900"
-                        >
-                          {field.description || field.code}
-                        </Label>
-                        <div className="flex items-center gap-2">
-                          <Input
-                            id={`save-field-${field.code}`}
-                            placeholder={t("radiology_enter_value")}
-                            value={value}
-                            onChange={(e) => {
-                              const newFields = [...saveFields];
-                              newFields[index] = {
-                                ...field,
-                                value: encodeFieldValue(e.target.value, unit),
-                              };
-                              setSaveFields(newFields);
-                            }}
-                          />
-                          {/* Fixed: the report form accepts only this one unit. */}
-                          {unit && (
-                            <span className="shrink-0 text-sm text-gray-600">
-                              {unit}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-          <DialogFooter className="pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setSaveTemplateFor(null)}
-            >
-              {t("radiology_cancel")}
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={saveTemplate}
-              loading={createTemplateMutation.isPending}
-              disabled={!saveTitle.trim()}
-            >
-              {t("radiology_save")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

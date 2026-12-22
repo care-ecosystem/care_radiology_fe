@@ -14,14 +14,15 @@ const STALE_TIME = 5 * 60 * 1000;
  * Resolves the current user's radiology permissions in a facility, matching the
  * backend's check_permission_in_facility_organization (superusers always pass).
  * Both flags stay false until resolved, so gated UI never flashes in.
- * A false flag is only a confirmed denial when isError is also false; isError
- * means a lookup failed, so the permissions are unknown rather than missing.
+ * Like care_fe, the UI treats a failed lookup as no access. `error` is that
+ * lookup's error, so callers can toast its message (care_fe's global
+ * handleHttpError skips plugin errors, which are named AbortError).
  */
 export function useRadiologyPermissions(facilityId?: string) {
   const {
     data: currentUser,
     isLoading: isUserLoading,
-    isError: isUserError,
+    error: userError,
   } = useQuery({
     queryKey: [PLUGIN_SLUG, "currentUser"],
     queryFn: apis.user.current,
@@ -31,7 +32,7 @@ export function useRadiologyPermissions(facilityId?: string) {
   const {
     data: facility,
     isLoading: isFacilityLoading,
-    isError: isFacilityError,
+    error: facilityError,
   } = useQuery({
     queryKey: [PLUGIN_SLUG, "facility", facilityId],
     queryFn: () => apis.facility.retrieve(facilityId!),
@@ -46,15 +47,16 @@ export function useRadiologyPermissions(facilityId?: string) {
   const canReadRadiology = hasPermission(RADIOLOGY_PERMISSIONS.read);
   const canWriteRadiology = hasPermission(RADIOLOGY_PERMISSIONS.write);
 
-  const isUserLookupFailed = isUserError && !currentUser;
-  const isFacilityLookupFailed = !!facilityId && isFacilityError && !facility;
+  const userLookupError = !currentUser ? userError : null;
+  const facilityLookupError = !!facilityId && !facility ? facilityError : null;
 
   return {
     canReadRadiology,
     canWriteRadiology,
     isLoading: isUserLoading || (!!facilityId && isFacilityLoading),
-    isError:
-      !(canReadRadiology && canWriteRadiology) &&
-      (isUserLookupFailed || isFacilityLookupFailed),
+    error:
+      canReadRadiology && canWriteRadiology
+        ? null
+        : (userLookupError ?? facilityLookupError ?? null),
   };
 }

@@ -1,4 +1,5 @@
 import { RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,19 +37,16 @@ export default function DicomViewer({
   const {
     canReadRadiology,
     isLoading: isPermissionLoading,
-    isError: isPermissionError,
+    error: permissionError,
   } = useRadiologyPermissions(facilityId);
 
   useEffect(() => {
-    if (canReadRadiology || isPermissionLoading) return;
-    toast.error(
-      t(
-        isPermissionError
-          ? "radiology_permission_check_failed"
-          : "radiology_no_permission",
-      ),
-    );
-  }, [isPermissionLoading, isPermissionError, canReadRadiology, t]);
+    if (permissionError && !canReadRadiology) {
+      toast.error(
+        permissionError.message || t("radiology_permission_check_failed"),
+      );
+    }
+  }, [permissionError, canReadRadiology, t]);
 
   const { data: imagingStudies } = useEncounterImagingStudies(
     patientId,
@@ -155,25 +153,14 @@ export default function DicomViewer({
     (el.requestFullscreen ?? el.webkitRequestFullscreen)?.call(el);
   };
 
-  if (!canReadRadiology && isPermissionError) {
-    return (
-      <div id="dicom-viewer-page">
-        <EmptyState
-          className="flex-1 m-4"
-          title={t("radiology_permission_check_failed_title")}
-          description={t("radiology_permission_check_failed_description")}
-        />
-      </div>
-    );
-  }
-
   if (!isPermissionLoading && !canReadRadiology) {
     return (
       <div id="dicom-viewer-page">
         <EmptyState
           className="flex-1 m-4"
-          title={t("radiology_no_access_title")}
-          description={t("radiology_no_access_description")}
+          icon={<ShieldAlert className="size-8 text-placeholder-foreground" />}
+          title={t("radiology_no_permission")}
+          description={t("radiology_no_permission_description")}
         />
       </div>
     );
@@ -191,7 +178,7 @@ export default function DicomViewer({
       {!isPseudoFullscreen && (
         <div className="flex flex-col items-stretch gap-2 px-4 py-3 border-b border-gray-200 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-xl font-semibold text-gray-800 break-words">
+            <span className="text-xl font-semibold text-gray-800 wrap-break-word">
               {serviceRequestName
                 ? `${t("dicom_study_viewer")} (${serviceRequestName})`
                 : t("dicom_study_viewer")}
@@ -210,7 +197,7 @@ export default function DicomViewer({
                 className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-gray-500"
               >
                 {row.map(({ label, value }) => (
-                  <span key={label} className="break-words">
+                  <span key={label} className="wrap-break-word">
                     {label}:{" "}
                     <span className="font-medium text-gray-700">{value}</span>
                   </span>

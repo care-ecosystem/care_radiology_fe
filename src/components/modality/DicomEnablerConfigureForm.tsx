@@ -1,13 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PLUGIN_SLUG } from "@/constants";
+import { ComboBox } from "@/components/ui/combobox";
 import {
   AeTitleField,
   DeviceConfigureFormProps,
   FormSection,
   Ipv4Field,
   PortField,
+  SelectField,
   useDropAssignmentStatus,
   withoutAssignmentStatus,
 } from "@/components/modality/common";
@@ -38,6 +40,7 @@ export default function DicomEnablerConfigureForm({
   const { t } = useTranslation(PLUGIN_SLUG);
   const meta = metadata as DicomEnablerDeviceMetadata;
   useDropAssignmentStatus(meta, onChange);
+  const fetchPaidWorklistId = useId();
 
   const emitChange = (next: DicomEnablerDeviceMetadata) =>
     onChange(
@@ -45,9 +48,9 @@ export default function DicomEnablerConfigureForm({
         ...next,
         store_scp: { ...next.store_scp, host: DEFAULT_SCP_HOST },
         modality_scp: { ...next.modality_scp, host: DEFAULT_SCP_HOST },
+        fetch_paid_worklist: next.fetch_paid_worklist ?? false,
       }),
     );
-
 
   const defaultsApplied = useRef(false);
   useEffect(() => {
@@ -68,7 +71,8 @@ export default function DicomEnablerConfigureForm({
         next[section].ae_title === meta[section]?.ae_title &&
         next[section].port === meta[section]?.port,
     );
-    if (!isUnchanged) emitChange(next);
+    if (!isUnchanged || meta.fetch_paid_worklist === undefined)
+      emitChange(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -119,6 +123,26 @@ export default function DicomEnablerConfigureForm({
           value={meta.ip ?? ""}
           onChange={(value) => emitChange({ ...meta, ip: value })}
         />
+        <SelectField
+          label={t("radiology_dicom_enabler_fetch_paid_worklist")}
+          tooltip={t("radiology_dicom_enabler_fetch_paid_worklist_tooltip")}
+          isEmpty={false}
+          htmlFor={fetchPaidWorklistId}
+        >
+          <ComboBox
+            id={fetchPaidWorklistId}
+            options={[
+              { value: "true", label: t("radiology_yes") },
+              { value: "false", label: t("radiology_no") },
+            ]}
+            value={String(meta.fetch_paid_worklist ?? false)}
+            onSelect={(value) =>
+              emitChange({ ...meta, fetch_paid_worklist: value === "true" })
+            }
+            placeholder={t("radiology_dicom_enabler_fetch_paid_worklist")}
+            emptyMessage={t("radiology_no_options_found")}
+          />
+        </SelectField>
       </FormSection>
       {renderScpSection(
         "store_scp",

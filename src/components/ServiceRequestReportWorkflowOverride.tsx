@@ -1,5 +1,6 @@
 import { ComponentType, FC } from "react";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { RadiologyScope } from "@/components/RadiologyScope";
 import { ACTIVITY_DEFINITION_IMAGING_CLASSIFICATION } from "@/constants";
 import ServiceRequestView from "./ServiceRequestView";
 
@@ -35,10 +36,13 @@ export const ServiceRequestReportWorkflowOverride: FC<
 
   return (
     <>
+      {/* Only the plugin's view is scoped; <Base> is care_fe's and keeps care_fe's styles. */}
       {baseHidesStudies && (
-        <ErrorBoundary>
-          <ServiceRequestView serviceRequestId={props.serviceRequestId} />
-        </ErrorBoundary>
+        <RadiologyScope>
+          <ErrorBoundary>
+            <ServiceRequestView serviceRequestId={props.serviceRequestId} />
+          </ErrorBoundary>
+        </RadiologyScope>
       )}
       {Base ? <Base {...props} /> : null}
     </>

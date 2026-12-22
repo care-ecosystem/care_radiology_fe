@@ -4,7 +4,7 @@ import RadiologyStudyTable from "./RadiologyStudyTable";
 import DicomUploader from "./DicomUploader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Label } from "@radix-ui/react-label";
+import { Label } from "@/components/ui/label";
 import { PlugConfigMeta } from "@/types/plugin";
 import { EncounterStatus } from "@/types/encounter";
 import { useServiceRequestDetail } from "@/hooks/useServiceRequestDetail";
@@ -45,7 +45,7 @@ export const ServiceRequestView: FC<SRProps> = ({
     canReadRadiology,
     canWriteRadiology,
     isLoading: isPermissionLoading,
-    isError: isPermissionError,
+    error: permissionError,
   } = useRadiologyPermissions(facilityId);
 
   const { data: serviceRequestDetail } = useServiceRequestDetail(
@@ -64,7 +64,7 @@ export const ServiceRequestView: FC<SRProps> = ({
     isSuccess: studiesLoaded,
     isError: studiesLoadFailed,
   } = useRadiologyStudies(
-    isRadiologyRequest ? patientId : undefined,
+    isRadiologyRequest && canReadRadiology ? patientId : undefined,
     serviceRequestId,
   );
 
@@ -76,12 +76,36 @@ export const ServiceRequestView: FC<SRProps> = ({
 
   useEffect(() => {
     if (studiesLoadFailed) {
-      toast.error(t("radiology_failed_to_load_studies"));
+      toast.error(t("radiology_failed_to_load_studies"), {
+        id: `radiology-studies-load-failed-${serviceRequestId}`,
+      });
     }
-  }, [studiesLoadFailed, t]);
+  }, [studiesLoadFailed, serviceRequestId, t]);
 
   const hasDiagnosticReports =
     (serviceRequestDetail?.diagnostic_reports?.length ?? 0) > 0;
+
+  const latestReport = serviceRequestDetail?.diagnostic_reports?.[0];
+  const studiesWithReport = useMemo(
+    () =>
+      latestReport
+        ? dicomStudies?.map((study) =>
+            study.service_request
+              ? {
+                  ...study,
+                  service_request: {
+                    ...study.service_request,
+                    diagnostic_report_id: latestReport.id,
+                    diagnostic_report_status:
+                      latestReport.status ??
+                      study.service_request.diagnostic_report_status,
+                  },
+                }
+              : study,
+          )
+        : dicomStudies,
+    [dicomStudies, latestReport],
+  );
   const hasActiveStudy = (dicomStudies ?? []).some(
     (study) => !study.is_archived,
   );
@@ -92,16 +116,15 @@ export const ServiceRequestView: FC<SRProps> = ({
   useEffect(() => {
     if (!isPermissionLoading && isRadiologyRequest && !canReadRadiology) {
       toast.error(
-        t(
-          isPermissionError
-            ? "radiology_permission_check_failed"
-            : "radiology_no_permission",
-        ),
+        permissionError
+          ? permissionError.message || t("radiology_permission_check_failed")
+          : t("radiology_no_permission"),
+        { id: "radiology-no-permission" },
       );
     }
   }, [
     isPermissionLoading,
-    isPermissionError,
+    permissionError,
     isRadiologyRequest,
     canReadRadiology,
     t,
@@ -167,10 +190,11 @@ export const ServiceRequestView: FC<SRProps> = ({
                 )}
               </div>
               <RadiologyStudyTable
-                studies={dicomStudies}
+                studies={studiesWithReport}
                 canArchive={canArchive}
                 onArchived={invalidateServiceRequestQueries}
                 patientId={patientId}
+                compact
               />
             </div>
           </CardContent>
@@ -183,7 +207,7 @@ export const ServiceRequestView: FC<SRProps> = ({
             <CardContent className="p-8">
               <div className="flex flex-col gap-4 items-center">
                 <div className="text-center">
-                  <Label className="text-base font-semibold text-gray-950">
+                  <Label className="justify-center text-base font-semibold text-gray-950">
                     {t("dicom_upload_files_heading")}
                   </Label>
                   {canReadRadiology && (
@@ -231,8 +255,9 @@ export const ServiceRequestView: FC<SRProps> = ({
           onOpenChange={(open) => !open && handleUploaderClose()}
         >
           <DialogContent
-            className="max-w-[calc(100%-2rem)] sm:max-w-4xl max-h-[90vh] flex flex-col overflow-hidden gap-0 p-0"
-            hideCloseButton
+            className="max-w-[calc(100%-2rem)] sm:max-w-2xl max-h-[90vh] flex flex-col overflow-hidden gap-0 p-0"
+            showCloseButton={false}
+            aria-describedby={undefined}
           >
             <DicomUploader
               patientId={patientId}

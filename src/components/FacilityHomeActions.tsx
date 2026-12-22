@@ -1,5 +1,5 @@
 import { FC } from "react";
-import { navigate } from "raviger";
+import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ClipboardList } from "lucide-react";
 
@@ -13,6 +13,7 @@ type FacilityHomeActionsProps = {
 
 const FacilityHomeActions: FC<FacilityHomeActionsProps> = ({ facility }) => {
   const { t } = useTranslation(PLUGIN_SLUG);
+  const navigate = useNavigate();
 
   if (!facility?.id) return null;
 
@@ -20,7 +21,9 @@ const FacilityHomeActions: FC<FacilityHomeActionsProps> = ({ facility }) => {
     <button
       type="button"
       onClick={() =>
-        navigate(`/facility/${facility.id}/settings/general/report_templates`)
+        navigate({
+          to: `/facility/${facility.id}/settings/general/report_templates`,
+        })
       }
       className="flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden hover:bg-gray-100 hover:text-gray-900 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
     >
