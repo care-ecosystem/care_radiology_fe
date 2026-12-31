@@ -210,7 +210,7 @@ Only `en` ships today; adding a language means adding `public/locale/<lang>.json
 | `src/components/ServiceRequestView.tsx` | Study table, upload entry point, report-creation gate; archiving is blocked once the service request or its encounter is completed |
 | `src/components/ServiceRequestReportWorkflowOverride.tsx` | Keeps the study table on an imaging service request completed without a report |
 | `src/components/DicomUploader.tsx` | Upload dialog; links the uploaded study to the service request |
-| `src/hooks/useDicomUpload.ts` | Upload flow: validates files as they are picked (header, then the studies), then sends the validated ones in batches and retries. Needs a backend with the `imaging_study/validate/` endpoint |
+| `src/hooks/useDicomUpload.ts` | Upload flow: reads the headers of picked files, validates their studies, then sends the validated files in batches and retries. Needs a backend with the `imaging_study/validate/` endpoint |
 | `src/utils/dicomHeader.ts` | Reads the Study UID, SOP Instance UID and accession number of a DICOM file |
 | `src/utils/dicomUpload.ts` | Batching within the backend's limits, gzip and error messages |
 | `src/components/RadiologyStudyTable.tsx` | Study rows, archive action (shown only when `canArchive`), viewer/report links |

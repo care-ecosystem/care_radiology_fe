@@ -20,12 +20,14 @@ const PARALLEL_BATCHES = 2;
 const RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
 
 export type DicomFileStatus =
+  | "checking"
+  // Its header was read, so it can be validated.
+  | "checked"
+  | "unreadable"
   | "validating"
   | "validated"
   // Did not pass validation, so it cannot be uploaded.
   | "invalid"
-  // The validation request failed, so it can be validated again.
-  | "unvalidated"
   | "uploading"
   | "success"
   // The upload failed, so it can be uploaded again.
@@ -41,7 +43,7 @@ export interface DicomFile {
   status: DicomFileStatus;
   /** Translation key of the reason a file was not uploaded. */
   errorKey?: string;
-  /** Read from the file's header when it is validated. */
+  /** Read from the file's header when it is checked. */
   identifiers?: DicomIdentifiers;
   /** Stays set once the file is uploaded, unlike the `validated` status. */
   passedValidation?: boolean;
@@ -56,6 +58,8 @@ export interface DicomUploadSummary {
 }
 
 type FileOutcome = Pick<DicomFile, "status" | "errorKey">;
+
+export const isValidatable = (file: DicomFile) => file.status === "checked";
 
 export const isUploadable = (file: DicomFile) =>
   file.status === "validated" || file.status === "failed";
@@ -75,7 +79,9 @@ export function useDicomUpload({
   accessionNumber?: string | null;
 }) {
   const [files, setFiles] = useState<DicomFile[]>([]);
-  const [phase, setPhase] = useState<"idle" | "validating" | "uploading">("idle");
+  const [phase, setPhase] = useState<
+    "idle" | "checking" | "validating" | "uploading"
+  >("idle");
   const [progress, setProgress] = useState(0);
 
   const updateFiles = (changes: Map<string, Partial<DicomFile>>) => {
@@ -88,53 +94,75 @@ export function useDicomUpload({
     );
   };
 
-  /** Reads the headers. Returns the files to validate, each image once. */
-  const readFiles = async (selected: DicomFile[]) => {
-    const identifiersById = new Map<string, DicomIdentifiers | null>();
-    await runWithLimit(selected, PARALLEL_READS, async ({ id, file }) => {
-      identifiersById.set(id, await readDicomIdentifiers(file));
-    });
+  /** Adds the files to the list and reads their headers. */
+  const addFiles = async (added: File[]) => {
+    const newFiles = added.map((file) => ({
+      id: crypto.getRandomValues(new Uint32Array(2)).join("-"),
+      name: file.name,
+      file,
+      status: "checking" as const,
+    }));
+    setFiles((prev) => [...prev, ...newFiles]);
+    setProgress(0);
+    setPhase("checking");
+    try {
+      const identifiersById = new Map<string, DicomIdentifiers | null>();
+      await runWithLimit(newFiles, PARALLEL_READS, async ({ id, file }) => {
+        identifiersById.set(id, await readDicomIdentifiers(file));
+        setProgress(Math.floor((identifiersById.size / newFiles.length) * 100));
+      });
 
-    const selectedIds = new Set(selected.map(({ id }) => id));
-    const seen = new Set(
-      files.flatMap(({ id, identifiers }) =>
-        identifiers && !selectedIds.has(id)
-          ? [fileKey(identifiers.studyUid, identifiers.sopInstanceUid)]
-          : [],
-      ),
-    );
-    const changes = new Map<string, Partial<DicomFile>>();
-    const readable: ReadableDicomFile[] = [];
-    for (const { id, file } of selected) {
-      const identifiers = identifiersById.get(id);
-      if (!identifiers) {
-        changes.set(id, {
-          status: "invalid",
-          errorKey: getUploadErrorKey("file_unreadable"),
-        });
-        continue;
+      const seen = new Set(
+        files.flatMap(({ identifiers }) =>
+          identifiers
+            ? [fileKey(identifiers.studyUid, identifiers.sopInstanceUid)]
+            : [],
+        ),
+      );
+      const changes = new Map<string, Partial<DicomFile>>();
+      for (const { id } of newFiles) {
+        const identifiers = identifiersById.get(id);
+        if (!identifiers) {
+          changes.set(id, {
+            status: "unreadable",
+            errorKey: getUploadErrorKey("file_unreadable"),
+          });
+          continue;
+        }
+        const key = fileKey(identifiers.studyUid, identifiers.sopInstanceUid);
+        changes.set(
+          id,
+          seen.has(key)
+            ? {
+                status: "duplicate",
+                errorKey: "dicom_error_duplicate_in_selection",
+              }
+            : { status: "checked", identifiers },
+        );
+        seen.add(key);
       }
-      const key = fileKey(identifiers.studyUid, identifiers.sopInstanceUid);
-      if (seen.has(key)) {
-        changes.set(id, {
-          status: "duplicate",
-          errorKey: "dicom_error_duplicate_in_selection",
-        });
-        continue;
-      }
-      seen.add(key);
-      changes.set(id, { identifiers });
-      readable.push({ id, file, ...identifiers });
+      updateFiles(changes);
+    } finally {
+      setPhase("idle");
     }
-    updateFiles(changes);
-    return readable;
   };
 
-  /** Resolves to the reason's translation key when a request failed. */
-  const validate = async (selected: DicomFile[]) => {
+  /**
+   * Validates the checked files. When a request fails, resolves to the reason's
+   * translation key, and its files stay checked so they can be validated again.
+   */
+  const validate = async () => {
+    const readable = files.flatMap((file): ReadableDicomFile[] =>
+      isValidatable(file) && file.identifiers
+        ? [{ id: file.id, file: file.file, ...file.identifiers }]
+        : [],
+    );
+    updateFiles(
+      new Map(readable.map(({ id }) => [id, { status: "validating" }])),
+    );
+    setProgress(0);
     setPhase("validating");
     try {
-      const readable = await readFiles(selected);
       const idByKey = new Map(
         readable.map(({ id, studyUid, sopInstanceUid }) => [
           fileKey(studyUid, sopInstanceUid),
@@ -183,15 +211,15 @@ export function useDicomUpload({
             }
           }
           updateFiles(changes);
+          setProgress(
+            Math.floor((1 - notValidated.size / readable.length) * 100),
+          );
         }
       } catch (error) {
         const errorKey = getValidateErrorKey(error);
         updateFiles(
           new Map(
-            [...notValidated].map((id) => [
-              id,
-              { status: "unvalidated", errorKey },
-            ]),
+            [...notValidated].map((id) => [id, { status: "checked", errorKey }]),
           ),
         );
         return errorKey;
@@ -199,27 +227,6 @@ export function useDicomUpload({
     } finally {
       setPhase("idle");
     }
-  };
-
-  /** Adds the files to the list and validates them. */
-  const addFiles = (added: File[]) => {
-    const newFiles = added.map((file) => ({
-      id: crypto.getRandomValues(new Uint32Array(2)).join("-"),
-      name: file.name,
-      file,
-      status: "validating" as const,
-    }));
-    setFiles((prev) => [...prev, ...newFiles]);
-    return validate(newFiles);
-  };
-
-  /** Validates the files again whose validation request failed. */
-  const retryValidation = () => {
-    const selected = files.filter(({ status }) => status === "unvalidated");
-    updateFiles(
-      new Map(selected.map(({ id }) => [id, { status: "validating" }])),
-    );
-    return validate(selected);
   };
 
   /** Uploads the validated files, and those whose upload failed. */
@@ -383,5 +390,5 @@ export function useDicomUpload({
     }
   };
 
-  return { files, addFiles, retryValidation, upload, phase, progress };
+  return { files, addFiles, validate, upload, phase, progress };
 }

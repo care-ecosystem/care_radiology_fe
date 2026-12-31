@@ -9,18 +9,87 @@ import {
   FilePlus,
   Info,
 } from "lucide-react";
-import { useRef } from "react";
+import { memo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { DialogTitle } from "@/components/ui/dialog";
 import {
+  DicomFile,
   DicomFileStatus,
   isUploadable,
+  isValidatable,
   useDicomUpload,
 } from "@/hooks/useDicomUpload";
 import { cn, toast } from "@/lib/utils";
 import { PLUGIN_SLUG } from "@/constants";
+
+const getStatusIcon = (status: DicomFileStatus) => {
+  switch (status) {
+    case "success":
+      return <CheckCircle2 className="h-5 w-5 text-green-500" />;
+    case "validated":
+      return <CircleCheck className="h-5 w-5 text-blue-500" />;
+    case "checked":
+      return <div className="h-5 w-5 rounded-full border border-gray-300" />;
+    case "unreadable":
+    case "invalid":
+      return <Ban className="h-5 w-5 text-red-500" />;
+    case "failed":
+      return <XCircle className="h-5 w-5 text-red-500" />;
+    case "duplicate":
+      return <CopyX className="h-5 w-5 text-amber-500" />;
+    case "rejected":
+      return <Ban className="h-5 w-5 text-red-500" />;
+    case "checking":
+    case "validating":
+    case "uploading":
+      return <Clock className="h-5 w-5 text-blue-500 animate-pulse" />;
+  }
+};
+
+const DicomFileList = memo(function DicomFileList({
+  files,
+}: {
+  files: DicomFile[];
+}) {
+  const { t } = useTranslation(PLUGIN_SLUG);
+
+  return (
+    <div className="space-y-2">
+      {files.map((file, index) => (
+        <div
+          key={file.id}
+          className="flex items-center gap-3 p-2 rounded-md bg-white border border-gray-100 hover:bg-gray-50 transition"
+        >
+          <span className="w-10 shrink-0 text-xs font-medium text-gray-400">
+            #{index + 1}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm text-gray-700">
+              {file.name}
+            </p>
+            {file.errorKey && (
+              <p
+                className={cn(
+                  "text-xs",
+                  file.status === "duplicate"
+                    ? "text-amber-600"
+                    : "text-red-500",
+                )}
+              >
+                {t(file.errorKey)}
+              </p>
+            )}
+          </div>
+          <div className="flex shrink-0 gap-3">
+            {getStatusIcon(file.status)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+});
 
 export default function DicomUploader({
   patientId,
@@ -39,7 +108,7 @@ export default function DicomUploader({
   onUploadSuccess?: () => void;
   bordered?: boolean;
 }) {
-  const { files, addFiles, retryValidation, upload, phase, progress } =
+  const { files, addFiles, validate, upload, phase, progress } =
     useDicomUpload({
       patientId,
       encounterId,
@@ -48,7 +117,10 @@ export default function DicomUploader({
     });
   const isValidating = phase === "validating";
   const isUploading = phase === "uploading";
-  const isBusy = isValidating || isUploading;
+  const isChecking = phase === "checking";
+  const isBusy = phase !== "idle";
+  // A selection often takes one validate request, which has no progress to show.
+  const hasNoProgress = isValidating && progress === 0;
 
   const folderInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -56,13 +128,7 @@ export default function DicomUploader({
   const { t } = useTranslation(PLUGIN_SLUG);
   const { t: baseTranslate } = useTranslation();
 
-  const showValidationError = (errorKey?: string) => {
-    if (errorKey) toast.error(t(errorKey));
-  };
-
-  const handleFilesPicked = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
+  const handleFilesPicked = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = event.target.files;
     if (!selectedFiles) return;
     const picked = Array.from(selectedFiles);
@@ -80,7 +146,12 @@ export default function DicomUploader({
       );
     }
     if (accepted.length === 0) return;
-    showValidationError(await addFiles(accepted));
+    addFiles(accepted);
+  };
+
+  const handleValidate = async () => {
+    const errorKey = await validate();
+    if (errorKey) toast.error(t(errorKey));
   };
 
   const handleSave = async () => {
@@ -109,37 +180,23 @@ export default function DicomUploader({
     }
   };
 
-  const getStatusIcon = (status: DicomFileStatus) => {
-    switch (status) {
-      case "success":
-        return <CheckCircle2 className="h-5 w-5 text-green-500" />;
-      case "validated":
-        return <CircleCheck className="h-5 w-5 text-blue-500" />;
-      case "invalid":
-        return <Ban className="h-5 w-5 text-red-500" />;
-      case "failed":
-      case "unvalidated":
-        return <XCircle className="h-5 w-5 text-red-500" />;
-      case "duplicate":
-        return <CopyX className="h-5 w-5 text-amber-500" />;
-      case "rejected":
-        return <Ban className="h-5 w-5 text-red-500" />;
-      case "validating":
-      case "uploading":
-        return <Clock className="h-5 w-5 text-blue-500 animate-pulse" />;
-    }
-  };
-
   const countFiles = (...statuses: DicomFileStatus[]) =>
     files.filter((file) => statuses.includes(file.status)).length;
+  const checkedCount = countFiles("checked");
+  const unreadableCount = countFiles("unreadable");
   const validatingCount = countFiles("validating");
   const validatedCount = files.filter((file) => file.passedValidation).length;
-  const unvalidatedCount = countFiles("unvalidated");
-  const validationFailedCount = countFiles("invalid") + unvalidatedCount;
+  const validationFailedCount = countFiles("invalid");
   const uploadedCount = countFiles("success");
   const failedCount = countFiles("failed");
   const duplicateCount = countFiles("duplicate");
   const rejectedCount = countFiles("rejected");
+  // Shown from the start, and until every picked file has been validated.
+  const showValidate =
+    files.length === 0 ||
+    isChecking ||
+    isValidating ||
+    files.some(isValidatable);
   const isUploadDone =
     !isBusy &&
     uploadedCount > 0 &&
@@ -250,6 +307,18 @@ export default function DicomUploader({
                     })}{" "}
                   </span>
                 )}
+                {unreadableCount > 0 && (
+                  <span className="text-red-500">
+                    {t("dicom_files_unreadable_count", {
+                      count: unreadableCount,
+                    })}{" "}
+                  </span>
+                )}
+                {checkedCount > 0 && (
+                  <span className="text-gray-500">
+                    {t("dicom_files_checked_count", { count: checkedCount })}{" "}
+                  </span>
+                )}
                 {validatedCount > 0 && (
                   <span className="text-green-600">
                     {t("dicom_files_validated_count", {
@@ -265,6 +334,7 @@ export default function DicomUploader({
                   </span>
                 )}
                 <span role="status" className="text-blue-600">
+                  {isChecking && t("dicom_processing_files")}
                   {isValidating &&
                     t("dicom_validating_files", { count: validatingCount })}
                   {isUploading &&
@@ -279,56 +349,34 @@ export default function DicomUploader({
                       total: validatedCount,
                     })}
                 </span>
-                {isUploading && (
+                {isBusy && (
                   <div
                     role="progressbar"
-                    aria-label={t("dicom_uploading")}
+                    aria-label={t(
+                      isChecking
+                        ? "dicom_processing_files"
+                        : isValidating
+                          ? "dicom_validating"
+                          : "dicom_uploading",
+                    )}
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    aria-valuenow={progress}
+                    aria-valuenow={hasNoProgress ? undefined : progress}
                     className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200"
                   >
                     <div
-                      className="h-full rounded-full bg-primary-600 transition-all"
-                      style={{ width: `${progress}%` }}
+                      className={cn(
+                        "h-full rounded-full bg-primary-600",
+                        hasNoProgress ? "animate-pulse" : "transition-all",
+                      )}
+                      style={{ width: hasNoProgress ? "100%" : `${progress}%` }}
                     />
                   </div>
                 )}
               </div>
 
               <div className="min-h-0 flex-1 overflow-y-auto rounded-md border border-gray-100 bg-gray-50/40 p-3">
-                <div className="space-y-2">
-                  {files.map((file, index) => (
-                    <div
-                      key={file.id}
-                      className="flex items-center gap-3 p-2 rounded-md bg-white border border-gray-100 hover:bg-gray-50 transition"
-                    >
-                      <span className="w-10 shrink-0 text-xs font-medium text-gray-400">
-                        #{index + 1}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm text-gray-700">
-                          {file.name}
-                        </p>
-                        {file.errorKey && (
-                          <p
-                            className={cn(
-                              "text-xs",
-                              file.status === "duplicate"
-                                ? "text-amber-600"
-                                : "text-red-500",
-                            )}
-                          >
-                            {t(file.errorKey)}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex shrink-0 gap-3">
-                        {getStatusIcon(file.status)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <DicomFileList files={files} />
               </div>
             </>
           )}
@@ -341,17 +389,14 @@ export default function DicomUploader({
             >
               {isUploadDone ? baseTranslate("done") : baseTranslate("cancel")}
             </Button>
-            {unvalidatedCount > 0 && (
+            {showValidate && (
               <Button
-                onClick={async () =>
-                  showValidationError(await retryValidation())
-                }
-                disabled={isBusy}
+                onClick={handleValidate}
+                disabled={isBusy || !files.some(isValidatable)}
                 size="sm"
-                variant="outline"
                 className="flex-1 min-w-[100px] sm:flex-none"
               >
-                {t("dicom_retry_validation")}
+                {isValidating ? t("dicom_validating") : t("dicom_validate")}
               </Button>
             )}
             {!isUploadDone && (
@@ -361,11 +406,7 @@ export default function DicomUploader({
                 size="sm"
                 className="flex-1 min-w-[100px] sm:flex-none"
               >
-                {isUploading
-                  ? t("dicom_uploading")
-                  : isValidating
-                    ? t("dicom_validating")
-                    : baseTranslate("upload")}
+                {isUploading ? t("dicom_uploading") : baseTranslate("upload")}
               </Button>
             )}
           </div>
