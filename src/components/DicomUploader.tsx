@@ -1,5 +1,6 @@
 import {
   CheckCircle2,
+  CircleCheck,
   XCircle,
   Clock,
   CopyX,
@@ -8,76 +9,18 @@ import {
   FilePlus,
   Info,
 } from "lucide-react";
-import { useState, useRef } from "react";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { DialogTitle } from "@/components/ui/dialog";
-import { apis } from "@/apis";
-import { APIError } from "@/apis/request";
+import {
+  DicomFileStatus,
+  isUploadable,
+  useDicomUpload,
+} from "@/hooks/useDicomUpload";
 import { cn, toast } from "@/lib/utils";
 import { PLUGIN_SLUG } from "@/constants";
-
-type FileStatus =
-  "pending" | "uploading" | "success" | "failed" | "duplicate" | "rejected";
-
-type AccessionErrorType =
-  | "accession_number_missing"
-  | "accession_number_unreadable"
-  | "accession_number_mismatch";
-
-const ACCESSION_ERROR_TYPES: AccessionErrorType[] = [
-  "accession_number_missing",
-  "accession_number_unreadable",
-  "accession_number_mismatch",
-];
-
-interface DicomFile {
-  id: string;
-  name: string;
-  file: File;
-  status: FileStatus;
-  study_uid?: string;
-}
-
-const STUDY_LINK_CONFLICT_REASONS: [prefix: string, key: string][] = [
-  [
-    "Study is already linked to another patient",
-    "dicom_study_linked_other_patient",
-  ],
-  [
-    "Study is already linked to this encounter without a service request",
-    "dicom_study_linked_this_encounter",
-  ],
-  [
-    "Study is already linked to a different encounter",
-    "dicom_study_linked_other_encounter",
-  ],
-  [
-    "Study is already linked to a different service request",
-    "dicom_study_already_linked",
-  ],
-];
-
-function getStudyLinkConflictKey(error: unknown): string | null {
-  if (!(error instanceof APIError)) return null;
-  if (error.status !== 400 && error.status !== 409) return null;
-  const errors = (error.data as { errors?: unknown } | null)?.errors;
-  const first = Array.isArray(errors) ? errors[0] : null;
-  if (first?.type !== "study_link_conflict") return null;
-  const msg = typeof first.msg === "string" ? first.msg : "";
-  const reason = STUDY_LINK_CONFLICT_REASONS.find(([prefix]) =>
-    msg.startsWith(prefix),
-  );
-  return reason ? reason[1] : "dicom_study_already_linked";
-}
-
-function getAccessionError(error: unknown): AccessionErrorType | null {
-  if (!(error instanceof APIError) || error.status !== 400) return null;
-  const errors = (error.data as { errors?: unknown } | null)?.errors;
-  const type = Array.isArray(errors) ? errors[0]?.type : null;
-  return ACCESSION_ERROR_TYPES.includes(type) ? type : null;
-}
 
 export default function DicomUploader({
   patientId,
@@ -96,9 +39,16 @@ export default function DicomUploader({
   onUploadSuccess?: () => void;
   bordered?: boolean;
 }) {
-  const [files, setFiles] = useState<DicomFile[]>([]);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadDone, setUploadDone] = useState(false);
+  const { files, addFiles, retryValidation, upload, phase, progress } =
+    useDicomUpload({
+      patientId,
+      encounterId,
+      serviceRequestId,
+      accessionNumber,
+    });
+  const isValidating = phase === "validating";
+  const isUploading = phase === "uploading";
+  const isBusy = isValidating || isUploading;
 
   const folderInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -106,13 +56,13 @@ export default function DicomUploader({
   const { t } = useTranslation(PLUGIN_SLUG);
   const { t: baseTranslate } = useTranslation();
 
-  const setFileStatus = (index: number, patch: Partial<DicomFile>) => {
-    setFiles((prev) =>
-      prev.map((f, i) => (i === index ? { ...f, ...patch } : f)),
-    );
+  const showValidationError = (errorKey?: string) => {
+    if (errorKey) toast.error(t(errorKey));
   };
 
-  const handleFilesPicked = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFilesPicked = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const selectedFiles = event.target.files;
     if (!selectedFiles) return;
     const picked = Array.from(selectedFiles);
@@ -120,12 +70,8 @@ export default function DicomUploader({
       const name = file.name.toLowerCase();
       return name.endsWith(".dcm") || name.endsWith(".dicom");
     });
-    const dicomFiles = accepted.map((file, index) => ({
-      id: `${Date.now()}-${index}`,
-      name: file.name,
-      file,
-      status: "pending" as FileStatus,
-    }));
+    // Lets the same files be picked again.
+    event.target.value = "";
     if (accepted.length < picked.length) {
       toast.error(
         t("dicom_files_skipped_not_dcm", {
@@ -134,161 +80,70 @@ export default function DicomUploader({
       );
     }
     if (accepted.length === 0) return;
-    setFiles((prev) => [...prev, ...dicomFiles]);
-    setUploadDone(false);
+    showValidationError(await addFiles(accepted));
   };
 
   const handleSave = async () => {
-    if (files.length === 0 || isUploading) return;
-    setIsUploading(true);
-    const linkConflictKeys = new Set<string>();
-    const counts = {
-      success: 0,
-      failed: 0,
-      duplicate: 0,
-      linkConflict: 0,
-      accession_number_missing: 0,
-      accession_number_unreadable: 0,
-      accession_number_mismatch: 0,
-    };
-    let uploadedStudyUid: string | undefined;
-    let statusMarked = false;
+    if (!files.some(isUploadable) || isBusy) return;
+    const summary = await upload();
 
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      if (file.status !== "pending" && file.status !== "failed") continue;
-      setFileStatus(i, { status: "uploading" });
-
-      const formData = new FormData();
-      formData.append("file", file.file);
-      formData.append("encounter_id", encounterId);
-      if (serviceRequestId) {
-        formData.append("service_request_id", serviceRequestId);
-      }
-
-      try {
-        const response = await apis.imagingStudy.upload(patientId, formData);
-        const isSuccess = response.message.includes("success");
-        counts[isSuccess ? "success" : "failed"] += 1;
-        if (isSuccess && response.study_uid) {
-          uploadedStudyUid = response.study_uid;
-        }
-
-        if (isSuccess && serviceRequestId && !statusMarked) {
-          statusMarked = true;
-          try {
-            await apis.imagingStudy.updateStatus(patientId, serviceRequestId, {
-              status: "in_progress",
-            });
-          } catch {
-            toast.error(t("dicom_status_update_failed"));
-          }
-        }
-        setFileStatus(i, {
-          status: isSuccess ? "success" : "failed",
-          study_uid: response.study_uid,
-        });
-      } catch (error) {
-        const linkConflictKey = getStudyLinkConflictKey(error);
-        if (linkConflictKey) {
-          counts.linkConflict += 1;
-          linkConflictKeys.add(linkConflictKey);
-          setFileStatus(i, { status: "rejected" });
-          continue;
-        }
-        const accessionError = getAccessionError(error);
-        if (accessionError) {
-          counts[accessionError] += 1;
-          setFileStatus(i, { status: "rejected" });
-          continue;
-        }
-        const isDuplicate = error instanceof APIError && error.status === 409;
-        counts[isDuplicate ? "duplicate" : "failed"] += 1;
-        setFileStatus(i, { status: isDuplicate ? "duplicate" : "failed" });
-      }
+    if (summary.statusUpdateFailed) {
+      toast.error(t("dicom_status_update_failed"));
     }
-
-    if (counts.duplicate) {
-      toast.error(t("dicom_duplicate_file"));
-    }
-
-    linkConflictKeys.forEach((key) => toast.error(t(key)));
-
-    if (counts.accession_number_missing) {
-      toast.error(
-        t("dicom_accession_number_missing", {
-          count: counts.accession_number_missing,
-        }),
+    if (summary.duplicate > 0) {
+      toast.warning(
+        t("dicom_duplicate_files_skipped", { count: summary.duplicate }),
       );
     }
-
-    if (counts.accession_number_unreadable) {
-      toast.error(
-        t("dicom_accession_number_unreadable", {
-          count: counts.accession_number_unreadable,
-        }),
-      );
-    }
-
-    if (counts.accession_number_mismatch) {
-      toast.error(
-        t("dicom_accession_number_mismatch", {
-          count: counts.accession_number_mismatch,
-        }),
-      );
-    }
-
-    if (counts.failed) {
+    if (summary.failed > 0) {
       toast.error(
         t("dicom_upload_summary_failed", {
-          failed: counts.failed,
-          success: counts.success,
+          failed: summary.failed,
+          success: summary.success,
         }),
       );
     }
-
-    if (uploadedStudyUid) {
+    if (summary.success > 0) {
       onUploadSuccess?.();
       toast.success(t("dicom_files_uploaded_successfully"));
     }
-
-    if (
-      counts.failed === 0 &&
-      counts.duplicate === 0 &&
-      counts.linkConflict === 0 &&
-      counts.accession_number_missing === 0 &&
-      counts.accession_number_unreadable === 0 &&
-      counts.accession_number_mismatch === 0
-    ) {
-      setUploadDone(true);
-    }
-
-    setIsUploading(false);
   };
 
-  const getStatusIcon = (status: FileStatus) => {
+  const getStatusIcon = (status: DicomFileStatus) => {
     switch (status) {
       case "success":
         return <CheckCircle2 className="h-5 w-5 text-green-500" />;
+      case "validated":
+        return <CircleCheck className="h-5 w-5 text-blue-500" />;
+      case "invalid":
+        return <Ban className="h-5 w-5 text-red-500" />;
       case "failed":
+      case "unvalidated":
         return <XCircle className="h-5 w-5 text-red-500" />;
       case "duplicate":
         return <CopyX className="h-5 w-5 text-amber-500" />;
       case "rejected":
         return <Ban className="h-5 w-5 text-red-500" />;
+      case "validating":
       case "uploading":
         return <Clock className="h-5 w-5 text-blue-500 animate-pulse" />;
-      default:
-        return <div className="h-5 w-5 rounded-full border border-gray-300" />;
     }
   };
 
-  const uploadedCount = files.filter((f) => f.status === "success").length;
-  const failedCount = files.filter((f) => f.status === "failed").length;
-  const duplicateCount = files.filter((f) => f.status === "duplicate").length;
-  const rejectedCount = files.filter((f) => f.status === "rejected").length;
-  const pendingCount = files.filter((f) => f.status === "pending").length;
-  const isUploadDone = uploadDone && !isUploading;
+  const countFiles = (...statuses: DicomFileStatus[]) =>
+    files.filter((file) => statuses.includes(file.status)).length;
+  const validatingCount = countFiles("validating");
+  const validatedCount = files.filter((file) => file.passedValidation).length;
+  const unvalidatedCount = countFiles("unvalidated");
+  const validationFailedCount = countFiles("invalid") + unvalidatedCount;
+  const uploadedCount = countFiles("success");
+  const failedCount = countFiles("failed");
+  const duplicateCount = countFiles("duplicate");
+  const rejectedCount = countFiles("rejected");
+  const isUploadDone =
+    !isBusy &&
+    uploadedCount > 0 &&
+    uploadedCount + duplicateCount === files.length;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -308,7 +163,7 @@ export default function DicomUploader({
           <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
             <Button
               onClick={() => folderInputRef.current?.click()}
-              disabled={isUploading}
+              disabled={isBusy}
               className="flex-1 gap-2 sm:flex-none"
               variant="outline"
             >
@@ -328,7 +183,7 @@ export default function DicomUploader({
             />
             <Button
               onClick={() => fileInputRef.current?.click()}
-              disabled={isUploading}
+              disabled={isBusy}
               className="flex-1 gap-2 sm:flex-none"
               variant="outline"
             >
@@ -376,13 +231,6 @@ export default function DicomUploader({
           ) : (
             <>
               <div className="mb-4 shrink-0 p-3 rounded-md bg-gray-50 border border-gray-100 text-sm text-gray-700 font-bold">
-                {uploadedCount > 0 && (
-                  <span className="text-green-600">
-                    {t("dicom_files_uploaded_count", {
-                      count: uploadedCount,
-                    })}{" "}
-                  </span>
-                )}
                 {failedCount > 0 && (
                   <span className="text-red-500">
                     {t("dicom_files_failed_count", { count: failedCount })}{" "}
@@ -402,22 +250,49 @@ export default function DicomUploader({
                     })}{" "}
                   </span>
                 )}
-                {pendingCount > 0 && !isUploading && (
-                  <span className="text-gray-500">
-                    {t("dicom_files_ready_count", { count: pendingCount })}
+                {validatedCount > 0 && (
+                  <span className="text-green-600">
+                    {t("dicom_files_validated_count", {
+                      count: validatedCount,
+                    })}{" "}
                   </span>
                 )}
-                {isUploading && (
-                  <span className="text-blue-600">
-                    {t("dicom_uploading_progress", {
-                      current:
-                        uploadedCount +
-                        failedCount +
-                        duplicateCount +
-                        rejectedCount,
-                      total: files.length,
-                    })}
+                {validationFailedCount > 0 && (
+                  <span className="text-red-500">
+                    {t("dicom_files_validation_failed_count", {
+                      count: validationFailedCount,
+                    })}{" "}
                   </span>
+                )}
+                <span role="status" className="text-blue-600">
+                  {isValidating &&
+                    t("dicom_validating_files", { count: validatingCount })}
+                  {isUploading &&
+                    t("dicom_uploading_progress", {
+                      current: uploadedCount,
+                      total: validatedCount,
+                    })}
+                  {!isBusy &&
+                    validatedCount > 0 &&
+                    t("dicom_files_uploaded_count", {
+                      current: uploadedCount,
+                      total: validatedCount,
+                    })}
+                </span>
+                {isUploading && (
+                  <div
+                    role="progressbar"
+                    aria-label={t("dicom_uploading")}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={progress}
+                    className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200"
+                  >
+                    <div
+                      className="h-full rounded-full bg-primary-600 transition-all"
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
                 )}
               </div>
 
@@ -431,9 +306,23 @@ export default function DicomUploader({
                       <span className="w-10 shrink-0 text-xs font-medium text-gray-400">
                         #{index + 1}
                       </span>
-                      <span className="min-w-0 flex-1 text-sm text-gray-700 truncate">
-                        {file.name}
-                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm text-gray-700">
+                          {file.name}
+                        </p>
+                        {file.errorKey && (
+                          <p
+                            className={cn(
+                              "text-xs",
+                              file.status === "duplicate"
+                                ? "text-amber-600"
+                                : "text-red-500",
+                            )}
+                          >
+                            {t(file.errorKey)}
+                          </p>
+                        )}
+                      </div>
                       <div className="flex shrink-0 gap-3">
                         {getStatusIcon(file.status)}
                       </div>
@@ -452,19 +341,31 @@ export default function DicomUploader({
             >
               {isUploadDone ? baseTranslate("done") : baseTranslate("cancel")}
             </Button>
+            {unvalidatedCount > 0 && (
+              <Button
+                onClick={async () =>
+                  showValidationError(await retryValidation())
+                }
+                disabled={isBusy}
+                size="sm"
+                variant="outline"
+                className="flex-1 min-w-[100px] sm:flex-none"
+              >
+                {t("dicom_retry_validation")}
+              </Button>
+            )}
             {!isUploadDone && (
               <Button
                 onClick={handleSave}
-                disabled={
-                  isUploading ||
-                  files.every(
-                    (f) => f.status !== "pending" && f.status !== "failed",
-                  )
-                }
+                disabled={isBusy || !files.some(isUploadable)}
                 size="sm"
                 className="flex-1 min-w-[100px] sm:flex-none"
               >
-                {isUploading ? t("dicom_uploading") : baseTranslate("upload")}
+                {isUploading
+                  ? t("dicom_uploading")
+                  : isValidating
+                    ? t("dicom_validating")
+                    : baseTranslate("upload")}
               </Button>
             )}
           </div>

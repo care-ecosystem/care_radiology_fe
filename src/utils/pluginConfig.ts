@@ -17,3 +17,7 @@ export function allowsDiagnosticReportWithoutActiveStudy(
     getPluginConfig(meta).allowDiagnosticReportWithoutActiveStudy !== false
   );
 }
+
+export function shouldGzipUploads(meta?: PlugConfigMeta) {
+  return getPluginConfig(meta).gzipUploads === true;
+}
