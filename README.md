@@ -74,9 +74,10 @@ validated or rejected anywhere — they are silently ignored.
 | `localPath` | `meta` | string | Care host — overrides the translation base URL, for local development |
 | `radiologyViewerBaseUrl` | `meta` | string (URL) | `src/components/DicomViewer.tsx`; empty string when unset |
 | `allowDiagnosticReportWithoutActiveStudy` | `meta.config` | boolean | `src/utils/pluginConfig.ts` → `src/components/ServiceRequestView.tsx` |
+| `gzipUploads` | `meta.config` | boolean | `src/utils/pluginConfig.ts` → `src/hooks/useDicomUpload.ts` |
 
-**`allowDiagnosticReportWithoutActiveStudy` is the only behaviour flag read from
-`meta.config`.** The report category is the other value that shapes what the
+**`allowDiagnosticReportWithoutActiveStudy` and `gzipUploads` are the only
+behaviour flags read from `meta.config`.** The report category is the other value that shapes what the
 plugin shows, but it is compile-time — see
 [the category](#the-report-category-imaging) below.
 
@@ -113,6 +114,12 @@ permissive behaviour rather than silently withholding the button.
 `meta` is fetched by the host at load time and frozen (`deepFreeze`), so an
 edited `PlugConfig` row needs a page reload to take effect. There is no
 per-facility scoping: the row is global to the deployment.
+
+### `gzipUploads`
+
+Set to the JSON boolean `true` to gzip DICOM files in the browser before they
+are sent, which helps on slow connections. Off by default; any other value
+leaves it off.
 
 ### The report category (`imaging`)
 
@@ -203,6 +210,9 @@ Only `en` ships today; adding a language means adding `public/locale/<lang>.json
 | `src/components/ServiceRequestView.tsx` | Study table, upload entry point, report-creation gate; archiving is blocked once the service request or its encounter is completed |
 | `src/components/ServiceRequestReportWorkflowOverride.tsx` | Keeps the study table on an imaging service request completed without a report |
 | `src/components/DicomUploader.tsx` | Upload dialog; links the uploaded study to the service request |
+| `src/hooks/useDicomUpload.ts` | Upload flow: reads the headers of picked files, validates their studies, then sends the validated files in batches and retries. Needs a backend with the `imaging_study/validate/` endpoint |
+| `src/utils/dicomHeader.ts` | Reads the Study UID, SOP Instance UID and accession number of a DICOM file |
+| `src/utils/dicomUpload.ts` | Batching within the backend's limits, gzip and error messages |
 | `src/components/RadiologyStudyTable.tsx` | Study rows, archive action (shown only when `canArchive`), viewer/report links |
 | `src/components/EncounterDicomUploadDialog.tsx` | Encounter-level upload dialog |
 | `src/components/DicomViewer.tsx` | OHIF hand-off at `meta.radiologyViewerBaseUrl` |
@@ -217,7 +227,7 @@ Only `en` ships today; adding a language means adding `public/locale/<lang>.json
 | `src/components/ui/pagination.tsx` | Port of care_fe's `Common/Pagination`, so lists page like the host |
 | `src/hooks/useHostSiblingsHidden.ts` | Hides the host's sibling nodes below our root (the report-creation gate) |
 | `src/hooks/` | Studies, permissions, service request detail, completion sync, viewer base URL |
-| `src/apis/` | Endpoint definitions, `fetch` wrapper, `APIError` |
+| `src/apis/` | Endpoint definitions, `fetch` wrapper, `XMLHttpRequest` upload, `APIError` |
 
 ## Gotchas
 

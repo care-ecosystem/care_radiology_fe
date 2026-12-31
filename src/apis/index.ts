@@ -1,6 +1,12 @@
-import { queryString, request } from "./request";
+import { queryString, request, uploadRequest } from "./request";
 import { PaginatedResponse } from "./types";
 import { DicomStudyArchiveResponse } from "@/types/dicom";
+import {
+  ImagingStudyUploadRequest,
+  ImagingStudyUploadResponse,
+  ImagingStudyValidateRequest,
+  ImagingStudyValidateResponse,
+} from "@/types/dicomUpload";
 import { FacilityWithPermissions } from "@/types/facility";
 import { CurrentUser } from "@/types/user";
 import {
@@ -68,19 +74,37 @@ export const apis = {
       );
     },
 
+    validate: async (
+      patientId: string,
+      payload: ImagingStudyValidateRequest,
+    ): Promise<ImagingStudyValidateResponse> => {
+      return await request<ImagingStudyValidateResponse>(
+        `/api/care_radiology/patient/${patientId}/imaging_study/validate/`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      );
+    },
+
     upload: async (
       patientId: string,
-      payload: FormData,
-    ): Promise<DicomUploadResponse> => {
-      return await request<DicomUploadResponse>(
+      payload: ImagingStudyUploadRequest,
+      onProgress?: (sentFraction: number) => void,
+    ): Promise<ImagingStudyUploadResponse> => {
+      const formData = new FormData();
+      formData.append("encounter_id", payload.encounter_id);
+      if (payload.service_request_id) {
+        formData.append("service_request_id", payload.service_request_id);
+      }
+      formData.append("study_uid", payload.study_uid);
+      for (const file of payload.files) {
+        formData.append("files", file.content, file.name);
+      }
+      return await uploadRequest<ImagingStudyUploadResponse>(
         `/api/care_radiology/patient/${patientId}/imaging_study/upload/`,
-        {
-          body: payload,
-          method: "POST",
-        },
-        {
-          isFormdata: true,
-        },
+        formData,
+        onProgress,
       );
     },
 
@@ -289,9 +313,3 @@ export const apis = {
     },
   },
 };
-
-interface DicomUploadResponse {
-  message: string;
-  study_uid: string;
-  service_request_id?: string;
-}

@@ -31,22 +31,33 @@ export class APIError extends Error {
   }
 }
 
+function apiUrl(path: string) {
+  return `${(window as any).__CORE_ENV__?.apiUrl || ""}${path}`;
+}
+
+function authorizationHeader() {
+  return `Bearer ${localStorage.getItem(CARE_ACCESS_TOKEN_LOCAL_STORAGE_KEY)}`;
+}
+
+function toAPIError(data: unknown, status: number) {
+  return new APIError(
+    extractErrorMessage(data) ??
+      (data ? JSON.stringify(data) : "Something went wrong"),
+    data,
+    status
+  );
+}
+
 export async function request<Response>(
   path: string,
-  options?: RequestInit,
-  additionalOptions: { isFormdata: boolean } = { isFormdata: false }
+  options?: RequestInit
 ): Promise<Response> {
-  const url = `${(window as any).__CORE_ENV__?.apiUrl || ""}${path}`;
+  const url = apiUrl(path);
 
-  const defaultHeaders: any = {
-    Authorization: `Bearer ${localStorage.getItem(
-      CARE_ACCESS_TOKEN_LOCAL_STORAGE_KEY
-    )}`,
+  const defaultHeaders = {
+    Authorization: authorizationHeader(),
+    "Content-Type": "application/json",
   };
-
-  if (!additionalOptions.isFormdata) {
-    defaultHeaders["Content-Type"] = "application/json";
-  }
 
   const requestInit = {
     ...(options ?? {}),
@@ -71,15 +82,45 @@ export async function request<Response>(
       // TODO: implement refresh token logic
     }
 
-    throw new APIError(
-      extractErrorMessage(data) ??
-        (data ? JSON.stringify(data) : "Something went wrong"),
-      data,
-      response.status
-    );
+    throw toAPIError(data, response.status);
   }
 
   return data as Response;
+}
+
+/**
+ * POSTs form data with XMLHttpRequest, as `fetch` cannot report how much has
+ * been sent. Rejects with status 0 when there is no response.
+ */
+export function uploadRequest<Response>(
+  path: string,
+  body: FormData,
+  onProgress?: (sentFraction: number) => void
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", apiUrl(path));
+    xhr.setRequestHeader("Authorization", authorizationHeader());
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      let data: unknown = null;
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        // Not JSON, such as a proxy's error page.
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && data) {
+        resolve(data as Response);
+      } else {
+        reject(toAPIError(data, xhr.status));
+      }
+    };
+    xhr.onerror = () => reject(toAPIError(null, 0));
+    xhr.onabort = () => reject(toAPIError(null, 0));
+    xhr.send(body);
+  });
 }
 
 export const queryString = (

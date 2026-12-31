@@ -1,6 +1,7 @@
 export interface RadiologyPluginConfig {
   diagnosticReportResultsOverrideCategory?: string;
   allowDiagnosticReportWithoutActiveStudy?: boolean;
+  gzipUploads?: boolean;
   [key: string]: unknown;
 }
 
